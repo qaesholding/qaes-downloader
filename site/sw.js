@@ -1,6 +1,6 @@
 'use strict'
 
-const cacheName = 'qaes-mobile-4'
+const cacheName = 'qaes-mobile-5'
 const shell = [
   '/',
   '/movil.html',

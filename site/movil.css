@@ -377,6 +377,67 @@ h2 {
   accent-color: var(--accent);
   margin-top: 18px;
 }
+#mediaForm.pending .field,
+#mediaForm.pending .service,
+#mediaForm.pending + .extras {
+  display: none;
+}
+#queue {
+  background: white;
+  border: 1px solid #e4ddfe;
+  border-radius: 16px;
+  padding: 16px;
+  margin-top: 14px;
+  box-shadow: 0 3px 8px #5431c50a;
+}
+.queueHeading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.queueIcon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: var(--hover);
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.queueIcon svg {
+  width: 25px;
+  height: 25px;
+}
+#queue.next .queueIcon {
+  background: #e1fbf2;
+  color: #107257;
+}
+#queueTitle {
+  font-size: 15px;
+  letter-spacing: -0.015em;
+  line-height: 1.35;
+}
+#queuePosition {
+  margin-top: 1px;
+  color: #5831cd;
+  font-weight: 790;
+  font-size: clamp(18px, 5vw, 21px);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+#queue > p,
+#retryStatus {
+  font-size: 13px;
+  line-height: 1.55;
+  margin-top: 11px;
+}
+#retryStatus {
+  color: #634316;
+  background: #fff7e6;
+  border-radius: 12px;
+  padding: 11px 13px;
+}
 .extras {
   display: flex;
   justify-content: space-around;

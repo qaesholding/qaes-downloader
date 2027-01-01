@@ -9,12 +9,13 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+import threading
 import time
 import unittest
 from unittest.mock import patch
 
 from cloud import policy
-from cloud.server import ORIGIN, Paused, Service, TrafficBudget
+from cloud.server import CTX, MAX_WAITING, ORIGIN, WAIT_LEASE, Paused, Service, TrafficBudget
 from media import MediaError, tool
 from phone import _guard
 
@@ -30,21 +31,49 @@ def _fake_job(args, directory, cancel, connection):
     connection.send(("ready", path.name, "Original title.mp4"))
 
 
-def _slow(args, directory, cancel, connection):
-    cancel.wait(25)
+class _ControlledWorker:
+    """Block the active job until the test releases it, even with slow process startup."""
+
+    def __init__(self):
+        self.start_order = CTX.Queue()
+        self.release = CTX.Semaphore(0)
+        self.active = CTX.Value("i", 0)
+        self.overlap = CTX.Event()
+
+    def __call__(self, args, directory, cancel, connection):
+        quality = args[3]
+        with self.active.get_lock():
+            if self.active.value:
+                self.overlap.set()
+            self.active.value += 1
+        try:
+            self.start_order.put(quality)
+            while not self.release.acquire(timeout=.1):
+                if cancel.is_set():
+                    return
+            if quality == 360:
+                connection.send(("error", "Synthetic extraction failure"))
+            else:
+                path = Path(directory) / "result.mp4"
+                path.write_bytes(b"synthetic")
+                connection.send(("ready", path.name, "Sample.mp4"))
+        finally:
+            with self.active.get_lock():
+                self.active.value -= 1
 
 
 class CloudTests(unittest.TestCase):
     def setUp(self):
+        self.enterContext(patch.dict(os.environ, {"QAES_MONTHLY_GB": "35", "QAES_STOP_UTC": ""}))
         self.server = Service(target=_fake_job)
         self.addCleanup(self.server.close)
 
-    def request(self, path, method="GET", job="", payload=None, origin=ORIGIN, start=None):
+    def request(self, path, method="GET", job="", payload=None, origin=ORIGIN, start=None, addr="127.0.0.1"):
         meta = {}
         body = json.dumps(payload).encode() if payload is not None else b""
         env = {"REQUEST_METHOD": method, "PATH_INFO": path, "wsgi.input": io.BytesIO(body),
                "CONTENT_TYPE": "application/json", "CONTENT_LENGTH": str(len(body)),
-               "HTTP_AUTHORIZATION": "Bearer " + job, "REMOTE_ADDR": "127.0.0.1"}
+               "HTTP_AUTHORIZATION": "Bearer " + job, "REMOTE_ADDR": addr}
         if origin is not None:
             env["HTTP_ORIGIN"] = origin
         if start:
@@ -115,7 +144,7 @@ class CloudTests(unittest.TestCase):
         self.assertEqual(headers["status"], 202)
         token = data["job"]
         self.assertEqual(self.request("/api/status", job=token + "1")[0]["status"], 404)
-        self.server.task.join(20)
+        self.assert_finished(token)
         _, status = self.request("/api/status", job=token)
         self.assertEqual(status["state"], "ready")
         path = status["file"]
@@ -138,7 +167,7 @@ class CloudTests(unittest.TestCase):
         budget = self.server.budget
         self.assertEqual(budget.limit, 35_000_000_000)
         _, data = self.request("/api/download", "POST", payload=EXAMPLE)
-        self.server.task.join(15)
+        self.assert_finished(data["job"])
         _, status = self.request("/api/status", job=data["job"])
         path = status["file"]
         budget.used = budget.limit - 4
@@ -178,7 +207,7 @@ class CloudTests(unittest.TestCase):
                 budget.reserve(1)
             self.assertEqual(self.request("/api/download", "POST", payload=EXAMPLE)[0]["status"], 503)
             self.assertEqual(self.request("/healthz", origin=None)[0]["status"], 200)
-            self.assertIsNone(self.server.task)
+            self.assertFalse(self.server.jobs)
 
     def test_deno_permissions(self):
         from yt_dlp.extractor.youtube.jsc._builtin.deno import DenoJCP
@@ -198,12 +227,163 @@ class CloudTests(unittest.TestCase):
                                         env={**os.environ, "DENO_DIR": folder, "DENO_NO_UPDATE_CHECK": "1"})
                 self.assertEqual(result.stdout.strip(), "42")
 
-    def test_busy_cancel(self):
-        self.server.target = _slow
-        _, data = self.request("/api/download", "POST", payload=EXAMPLE)
-        self.assertEqual(self.request("/api/download", "POST", payload=EXAMPLE)[0]["status"], 429)
-        self.assertEqual(self.request("/api/cancel", "POST", job=data["job"])[0]["status"], 200)
-        self.server.task.join(15)
-        self.server.reap()
-        self.assertNotIn(data["job"], self.server.jobs)
+    def controlled(self):
+        worker = _ControlledWorker()
+        self.server.target = worker
+        return worker
 
+    def submit(self, quality, client):
+        headers, data = self.request("/api/download", "POST", payload={**EXAMPLE, "quality": quality},
+                                     addr=f"192.0.2.{client}")
+        self.assertEqual(headers["status"], 202, data)
+        return data["job"]
+
+    def status(self, key):
+        headers, data = self.request("/api/status", job=key)
+        self.assertEqual(headers["status"], 200, data)
+        return data
+
+    def assert_waiting(self, key, position, total):
+        data = self.status(key)
+        self.assertEqual((data["state"], data["position"], data["waiting"]), ("queued", position, total))
+        self.assertFalse(data["file"])
+
+    def assert_finished(self, key):
+        deadline = time.monotonic() + 30
+        while True:
+            status = self.status(key)
+            if status["state"] != "running" or time.monotonic() > deadline:
+                self.assertEqual(status["state"], "ready", status)
+                return
+            time.sleep(.25)
+
+    def test_fifo_positions_and_queued_cancel(self):
+        worker = self.controlled()
+        first = self.submit(240, 1)
+        self.assertEqual(worker.start_order.get(timeout=30), 240)
+        second = self.submit(480, 2)
+        removed = self.submit(720, 3)
+        last = self.submit(1080, 4)
+        self.assertEqual(self.status(first)["state"], "running")
+        self.assert_waiting(second, 1, 3)
+        self.assert_waiting(removed, 2, 3)
+        self.assert_waiting(last, 3, 3)
+        self.assertEqual(self.request("/api/cancel", "POST", job=removed)[0]["status"], 200)
+        self.assertEqual(self.request("/api/status", job=removed)[0]["status"], 404)
+        self.assert_waiting(second, 1, 2)
+        self.assert_waiting(last, 2, 2)
+
+        worker.release.release()
+        self.assertEqual(worker.start_order.get(timeout=30), 480)
+        self.assertEqual(self.status(first)["state"], "ready")
+        self.assertEqual(self.status(second)["state"], "running")
+        self.assert_waiting(last, 1, 1)
+
+        worker.release.release()
+        self.assertEqual(worker.start_order.get(timeout=30), 1080)
+        self.assertEqual(self.status(second)["state"], "ready")
+        self.assertEqual(self.status(last)["state"], "running")
+        worker.release.release()
+        self.assert_finished(last)
+        self.assertFalse(worker.overlap.is_set())
+
+    def test_first_job_failure_and_active_cancel_do_not_stall_queue(self):
+        worker = self.controlled()
+        failed = self.submit(360, 1)
+        self.assertEqual(worker.start_order.get(timeout=30), 360)
+        cancel = self.submit(720, 2)
+        final = self.submit(240, 3)
+        self.assert_waiting(final, 2, 2)
+        worker.release.release()
+        self.assertEqual(worker.start_order.get(timeout=30), 720)
+        self.assertEqual(self.status(failed)["state"], "error")
+        self.assertTrue(self.status(failed)["error"])
+        self.assert_waiting(final, 1, 1)
+        self.assertEqual(self.request("/api/cancel", "POST", job=cancel)[0]["status"], 200)
+        self.assertEqual(worker.start_order.get(timeout=30), 240)
+        self.assertEqual(self.request("/api/status", job=cancel)[0]["status"], 404)
+        worker.release.release()
+        self.assert_finished(final)
+        self.assertFalse(worker.overlap.is_set())
+
+    def test_waiting_lease_and_refresh(self):
+        worker = self.controlled()
+        first = self.submit(240, 1)
+        self.assertEqual(worker.start_order.get(timeout=30), 240)
+        abandoned = self.submit(480, 2)
+        present = self.submit(720, 3)
+        with self.server.lock:
+            old = time.monotonic() - WAIT_LEASE / 2
+            self.server.jobs[present].last_seen = old
+        self.assert_waiting(present, 2, 2)
+        with self.server.lock:
+            self.assertGreater(self.server.jobs[present].last_seen, old)
+            self.server.jobs[abandoned].last_seen = time.monotonic() - WAIT_LEASE - 1
+        self.server.reap()
+        self.assertEqual(self.request("/api/status", job=abandoned)[0]["status"], 404)
+        self.assert_waiting(present, 1, 1)
+        self.assertEqual(self.status(first)["state"], "running")
+        worker.release.release()
+        self.assertEqual(worker.start_order.get(timeout=30), 720)
+        worker.release.release()
+        self.assert_finished(present)
+        self.assertFalse(worker.overlap.is_set())
+
+    def test_simultaneous_clients_start_only_one_worker(self):
+        worker = self.controlled()
+        qualities = (240, 480, 720, 1080)
+        barrier = threading.Barrier(len(qualities), timeout=30)
+
+        def simultaneous(index):
+            barrier.wait()
+            return self.submit(qualities[index], index + 1)
+
+        with ThreadPoolExecutor(len(qualities)) as pool:
+            tickets = list(pool.map(simultaneous, range(len(qualities))))
+        self.assertEqual(len(set(tickets)), len(qualities))
+        first = worker.start_order.get(timeout=30)
+        states = [self.status(key) for key in tickets]
+        self.assertEqual(states[qualities.index(first)]["state"], "running")
+        queued = [state for state in states if state["state"] == "queued"]
+        self.assertEqual(sorted(state["position"] for state in queued), [1, 2, 3])
+        self.assertEqual({state["waiting"] for state in queued}, {3})
+        self.assertEqual(worker.active.value, 1)
+        self.assertFalse(worker.overlap.is_set())
+
+    def test_shared_proxy_accepts_a_full_queue_and_polling_from_one_address(self):
+        worker = _ControlledWorker()
+        self.server = Service(target=worker, shared_proxy=True)
+        self.addCleanup(self.server.close)
+        _, data = self.request("/api/download", "POST", payload=EXAMPLE)
+        tickets = [data["job"]]
+        self.assertEqual(worker.start_order.get(timeout=30), EXAMPLE["quality"])
+        for _ in range(MAX_WAITING):
+            headers, data = self.request("/api/download", "POST", payload=EXAMPLE)
+            self.assertEqual(headers["status"], 202, data)
+            tickets.append(data["job"])
+        self.assertEqual(len(set(tickets)), 17)
+        for index in range(300):
+            offset = index % len(tickets)
+            state = self.status(tickets[offset])
+            self.assertEqual(state["state"], "queued" if offset else "running")
+            if offset:
+                self.assertEqual((state["position"], state["waiting"]), (offset, MAX_WAITING))
+        self.assertFalse(worker.overlap.is_set())
+        # The service-wide budget still applies when clients share one proxy.
+        for _ in range(32 - len(tickets)):
+            self.assertTrue(self.server.allowed("127.0.0.1", submit=True))
+        self.assertFalse(self.server.allowed("127.0.0.1", submit=True))
+
+    def test_full_waiting_queue_and_reclaimed_slot(self):
+        worker = self.controlled()
+        self.submit(240, 1)
+        self.assertEqual(worker.start_order.get(timeout=30), 240)
+        waiting = [self.submit(480, index + 2) for index in range(MAX_WAITING)]
+        self.assert_waiting(waiting[-1], MAX_WAITING, MAX_WAITING)
+        headers, _ = self.request("/api/download", "POST", payload=EXAMPLE, addr="192.0.2.230")
+        self.assertEqual(headers["status"], 429)
+        self.assertEqual(self.request("/api/cancel", "POST", job=waiting[0])[0]["status"], 200)
+        self.assert_waiting(waiting[-1], MAX_WAITING - 1, MAX_WAITING - 1)
+        newcomer = self.submit(720, 231)
+        self.assert_waiting(newcomer, MAX_WAITING, MAX_WAITING)
+        self.assertFalse(worker.overlap.is_set())

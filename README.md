@@ -31,6 +31,8 @@ Los paquetes de escritorio incluyen el motor de descarga, FFmpeg y Deno. Windows
 
 Los archivos directos y las publicaciones públicas de Bluesky, Mastodon y PeerTube se procesan localmente cuando su servidor admite la conexión. Para un archivo compatible sin conversión, selecciona **Original**. Al convertir se carga [FFmpeg.wasm](https://github.com/ffmpegwasm/ffmpeg.wasm) desde jsDelivr o unpkg y se comprueba la integridad de la versión 0.12.10 de @ffmpeg/core. Necesitas espacio y memoria suficientes.
 
+Si hay más gente esperando, verás tu posición en la fila. Cuando llegue tu turno, la conversión empezará automáticamente. Puedes cancelar en cualquier momento. Mantén la pestaña abierta. Si el navegador deja de consultar durante tres minutos, se libera tu lugar. La fila admite hasta 16 personas en espera, además de una conversión en curso.
+
 Cuando aparece el aviso del servidor de QAES, **Descargar** envía el enlace, formato y calidad al [servicio de conversión](cloud/README.md). Solo procesa publicaciones individuales de las redes admitidas, entre ellas YouTube, TikTok, Instagram, Facebook, X, Reddit y Vimeo. No compartas el enlace temporal al resultado. Dura 10 minutos y cualquiera que lo tenga puede obtener el archivo. Los límites de uso del servidor y las restricciones de cada plataforma pueden impedir la descarga. La aplicación para Android y el modo Wi-Fi funcionan independientemente del servidor.
 
 ### Android sin computadora

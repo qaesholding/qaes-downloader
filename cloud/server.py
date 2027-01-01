@@ -1,8 +1,8 @@
-"""One bounded download worker, expiring jobs, streaming HTTP delivery."""
+"""Single-worker FIFO queue, expiring jobs and streaming HTTP delivery."""
 from __future__ import annotations
 
 import atexit
-from collections import deque
+from collections import OrderedDict, deque
 from datetime import UTC, datetime
 from http import HTTPStatus
 import json
@@ -24,8 +24,11 @@ from phone import _range
 
 ORIGIN = "https://qaes-downloader.vercel.app"
 BUSY = "El servidor está ocupado. Vuelve a intentarlo en unos minutos."
+FULL = "La fila está llena. Vuelve a intentarlo en unos minutos."
 EXPIRED = "La descarga venció o se canceló. Vuelve a pegar el enlace."
 FAILED = "No pudimos descargar esta publicación. Revisa si es pública o prueba desde la app de escritorio."
+MAX_WAITING = 16
+WAIT_LEASE = 180
 MAX_SECONDS = 12 * 60
 LIFETIME = 10 * 60
 MIN_FREE = 128 * 1024 * 1024
@@ -96,7 +99,8 @@ class Job:
         self.directory = tempfile.TemporaryDirectory(prefix="qaes-", ignore_cleanup_errors=True)
         self.expires = float("inf")
         self.readers = 0
-        self.status = dict(state="running", progress=0, error="", file="", name="")
+        self.last_seen = time.monotonic()
+        self.status = dict(state="queued", progress=0, error="", file="", name="")
 
     @property
     def path(self):
@@ -140,10 +144,15 @@ def terminate(child):
 
 
 class Service:
-    def __init__(self, target=worker, budget=None):
+    def __init__(self, target=worker, budget=None, *, shared_proxy=False):
         self.budget = budget or TrafficBudget()
         self.target = target
         self.jobs = {}
+        # Only pending jobs retain their source URL. Finished downloads never
+        # occupy a place in line, even while a client is streaming a result.
+        self.waiting = OrderedDict()
+        self.active = None
+        self.shared_proxy = shared_proxy
         self.lock = threading.RLock()
         self.submitted = deque()
         self.requests = deque()
@@ -155,6 +164,9 @@ class Service:
         with self.lock:
             now = time.monotonic()
             for key, job in list(self.jobs.items()):
+                if key in self.waiting and (job.cancel.is_set() or now - job.last_seen >= WAIT_LEASE):
+                    self.waiting.pop(key)
+                    job.expires = 0
                 if job.expires <= now and not job.readers:
                     self.jobs.pop(key)
                     job.directory.cleanup()
@@ -174,6 +186,7 @@ class Service:
             for job in self.jobs.values():
                 job.directory.cleanup()
             self.jobs.clear()
+            self.waiting.clear()
 
     def allowed(self, addr, submit=False):
         now = time.monotonic()
@@ -181,6 +194,10 @@ class Service:
         # Addresses do not leave the process or enter persistent logs.
         key = hash(addr)
         period, individual, total = (600, 8, 32) if submit else (60, 210, 1200)
+        # Without a verified forwarding proxy we only see the load balancer.
+        # Apply the global cap instead of charging every phone to one client.
+        if self.shared_proxy:
+            individual = total
         with self.lock:
             while recent and recent[0][0] < now - period:
                 recent.popleft()
@@ -190,19 +207,41 @@ class Service:
             return True
 
     def submit(self, args, addr):
-        self.reap()
         with self.lock:
+            self.reap()
             self.budget.reserve()
-            if self.stopping.is_set() or len(self.jobs) >= 10 or self.task and self.task.is_alive():
+            if self.stopping.is_set() or len(self.waiting) >= MAX_WAITING:
                 return None
             if not self.allowed(addr, submit=True) or shutil.disk_usage(tempfile.gettempdir()).free < MIN_FREE:
                 return None
-            job = Job(args[2])
             key = secrets.token_urlsafe(32)
-            self.jobs[key] = job
-            self.task = threading.Thread(target=self.monitor, args=(job, args), daemon=True)
-            self.task.start()
+            self.jobs[key] = Job(args[2])
+            self.waiting[key] = args
+            self._advance()
             return key
+
+    def _advance(self):
+        """Claim the oldest live request under the same lock as submit/cancel."""
+        if self.active is not None or self.stopping.is_set():
+            return
+        self.reap()
+        while self.waiting:
+            key, args = self.waiting.popitem(last=False)
+            job = self.jobs[key]
+            try:
+                # Space and the monthly allowance may have changed while waiting.
+                self.budget.reserve()
+                if shutil.disk_usage(job.directory.name).free < MIN_FREE:
+                    raise Paused("Falta espacio temporal en el servidor. Inténtalo más tarde.")
+                self.active = key
+                job.status["state"] = "running"
+                task = threading.Thread(target=self.monitor, args=(job, args), daemon=True)
+                task.start()
+                self.task = task
+                return
+            except (OSError, RuntimeError, Paused) as error:
+                self.active = None
+                job.finish(("error", str(error) if isinstance(error, Paused) else FAILED))
 
     def monitor(self, job, args):
         result = ("error", FAILED)
@@ -235,7 +274,14 @@ class Service:
             result = ("error", FAILED)
         finally:
             with self.lock:
-                job.finish(result)
+                try:
+                    job.finish(result)
+                except OSError:
+                    job.status.update(state="error", error=FAILED)
+                    job.expires = time.monotonic() + 120
+                finally:
+                    self.active = None
+                    self._advance()
 
     def file(self, path, env, respond):
         with self.lock:
@@ -301,7 +347,7 @@ class Service:
                     ("Access-Control-Allow-Origin", ORIGIN),
                     ("Access-Control-Allow-Methods", "GET, HEAD, POST, OPTIONS"),
                     ("Access-Control-Allow-Headers", "Authorization, Content-Type, Range"),
-                    ("Access-Control-Expose-Headers", "Content-Length, Content-Range, Content-Disposition"),
+                    ("Access-Control-Expose-Headers", "Content-Length, Content-Range, Content-Disposition, Retry-After"),
                     ("Access-Control-Max-Age", "600"),
                 ])
             if code == 429:
@@ -341,12 +387,16 @@ class Service:
             except OSError:
                 key = None
             if not key:
-                return respond(429, {"error": BUSY})
+                with self.lock:
+                    message = FULL if len(self.waiting) >= MAX_WAITING else BUSY
+                return respond(429, {"error": message})
             return respond(202, {"job": key})
         if (method, path) in {("GET", "/api/status"), ("POST", "/api/cancel")}:
             authorization = env.get("HTTP_AUTHORIZATION", "")
             token = re.fullmatch(r"Bearer ([\w-]{43})", authorization, re.ASCII)
             with self.lock:
+                if token:
+                    self.reap()
                 job = self.jobs.get(token[1]) if token else None
                 if not job or job.cancel.is_set() or job.expires < time.monotonic():
                     return respond(404, {"error": EXPIRED})
@@ -356,14 +406,20 @@ class Service:
                         job.expires = 0
                         self.reap()
                     return respond(200, {"ok": True})
-                return respond(200, dict(job.status))
+                status = dict(job.status)
+                if status["state"] == "queued":
+                    job.last_seen = time.monotonic()
+                    status.update(position=list(self.waiting).index(token[1]) + 1,
+                                  waiting=len(self.waiting))
+                return respond(200, status)
         return respond(404, {"error": "Ruta no disponible."})
 
 
 def main():
     from waitress import serve
 
-    service = Service(budget=TrafficBudget(Path(tempfile.gettempdir()) / "qaes-traffic.json"))
+    service = Service(budget=TrafficBudget(Path(tempfile.gettempdir()) / "qaes-traffic.json"),
+                      shared_proxy=not os.environ.get("TRUSTED_PROXY"))
     atexit.register(service.close)
     signal.signal(signal.SIGTERM, sys_exit)
     settings = {}

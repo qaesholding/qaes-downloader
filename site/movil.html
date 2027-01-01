@@ -97,7 +97,23 @@
             <svg class="line" aria-hidden="true"><use href="#arrow" /></svg
             ><span id="submitText">Descargar MP4</span>
           </button>
+          <section id="queue" hidden aria-labelledby="queueTitle">
+            <div class="queueHeading" role="status" aria-atomic="true">
+              <span class="queueIcon">
+                <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3.5 2" />
+                </svg>
+              </span>
+              <div>
+                <h2 id="queueTitle">En espera</h2>
+                <p id="queuePosition"></p>
+              </div>
+            </div>
+            <p>Mantén abierta esta pestaña. Cuando llegue tu turno, prepararemos el archivo automáticamente.</p>
+          </section>
           <progress id="progress" aria-label="Progreso de descarga" max="100" hidden></progress>
+          <p id="retryStatus" role="status" hidden></p>
           <button type="button" id="cancel" hidden>Cancelar</button>
         </form>
         <div class="extras">

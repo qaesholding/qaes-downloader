@@ -461,6 +461,16 @@ $('photos').onclick = async () => {
       }
       if (task.signal.aborted || !blob.size) throw Error('file')
       photoFile = new File([blob], 'QaesDownloader.mp4', { type: 'video/mp4' })
+      if (!source.local) {
+        // The full video now lives in this tab. Reuse it even if sharing is
+        // dismissed or the remote link expires. resetDownload revokes the URL.
+        fileUrl = URL.createObjectURL(photoFile)
+        clearTimeout(expiry)
+        $('fileSave').href = fileUrl
+        $('fileSave').hidden = $('photos').hidden = false
+        currentShare = { local: photoFile, href: fileUrl }
+        say('message', 'Video listo. Puedes guardarlo mientras esta pestaña siga abierta.')
+      }
       if (!source.local && !navigator.userActivation?.isActive) {
         say('fileHelp', 'Listo. Vuelve a tocar Guardar en Fotos y elige Guardar video en Compartir.')
         return
@@ -487,10 +497,17 @@ $('photos').onclick = async () => {
 }
 
 class ServiceError extends Error {}
+class RetryStatus extends Error {
+  constructor(response) {
+    super('Temporary status error')
+    const seconds = Number(response.headers.get('Retry-After'))
+    this.delay = Number.isFinite(seconds) && seconds > 0 ? Math.min(60, seconds) * 1000 : 0
+  }
+}
 async function request(path, { job, payload, signal } = {}) {
   const controller = new AbortController()
   const stop = () => controller.abort()
-  const timeout = setTimeout(stop, 30000)
+  const timeout = setTimeout(stop, path === 'status' ? 12000 : 30000)
   signal?.addEventListener('abort', stop, { once: true })
   try {
     const headers = {}
@@ -508,7 +525,13 @@ async function request(path, { job, payload, signal } = {}) {
       signal: controller.signal,
       keepalive: path === 'cancel',
     })
-    const data = await response.json()
+    if (path === 'status') {
+      if (response.status === 408 || response.status === 429 || response.status >= 500)
+        throw new RetryStatus(response)
+      if (response.status === 404 || response.status === 410)
+        throw new ServiceError('El turno venció o se canceló. Pulsa Descargar para volver a intentarlo.')
+    }
+    const data = response.ok ? await response.json() : await response.json().catch(() => ({}))
     if (!response.ok || data.state === 'error') {
       throw new ServiceError(
         typeof data.error === 'string' && data.error
@@ -523,18 +546,46 @@ async function request(path, { job, payload, signal } = {}) {
   }
 }
 
-function waitForStatus(signal) {
+function waitForStatus(signal, delay) {
   return new Promise((resolve, reject) => {
-    const stop = () => {
+    // A restored page may have missed several polls while frozen. Resume the
+    // same job immediately, without persisting its bearer or resubmitting it.
+    const done = () => {
       clearTimeout(timer)
-      reject(Error('cancel'))
+      signal.removeEventListener('abort', done)
+      window.removeEventListener('pageshow', restored)
+      window.removeEventListener('online', done)
+      document.removeEventListener('visibilitychange', visible)
+      if (signal.aborted) reject(Error('cancel'))
+      else resolve()
     }
-    const timer = setTimeout(() => {
-      signal.removeEventListener('abort', stop)
-      resolve()
-    }, 1200)
-    signal.addEventListener('abort', stop, { once: true })
+    const restored = (event) => {
+      if (event.persisted) done()
+    }
+    const visible = () => {
+      if (!document.hidden) done()
+    }
+    const timer = setTimeout(done, delay)
+    signal.addEventListener('abort', done, { once: true })
+    window.addEventListener('pageshow', restored)
+    window.addEventListener('online', done)
+    document.addEventListener('visibilitychange', visible)
+    if (signal.aborted) done()
   })
+}
+
+function queuePosition({ position, waiting }) {
+  const valid =
+    Number.isSafeInteger(position) && Number.isSafeInteger(waiting) && position > 0 && position <= waiting
+  const next = valid && position === 1
+  const title = next ? 'Tu descarga es la siguiente' : 'En espera'
+  const label = valid ? 'Posición ' + position + ' de ' + waiting : 'Calculando posición…'
+  if ($('queueTitle').textContent !== title) $('queueTitle').textContent = title
+  if ($('queuePosition').textContent !== label) $('queuePosition').textContent = label
+  $('queue').classList.toggle('next', next)
+  $('queue').hidden = false
+  $('progress').hidden = true
+  say('message', '')
 }
 
 async function prepareRemote(url, task) {
@@ -560,10 +611,41 @@ async function prepareRemote(url, task) {
   }
   const cancel = () => request('cancel', { job }).catch(() => {})
   signal.addEventListener('abort', cancel, { once: true })
+  let retryDelay = 4000
   try {
     while (!signal.aborted) {
-      const data = await request('status', { job, signal })
-      if (signal.aborted) return
+      let data
+      try {
+        data = await request('status', { job, signal })
+      } catch (error) {
+        if (signal.aborted || error instanceof ServiceError) throw error
+        if (!(
+          error instanceof RetryStatus ||
+          error instanceof TypeError ||
+          error.name === 'AbortError' ||
+          error.name === 'NetworkError' ||
+          error instanceof SyntaxError
+        ))
+          throw error
+        if ($('retryStatus').hidden) {
+          say(
+            'retryStatus',
+            'Reintentando la conexión… Mantén abierta la pestaña. Tras 3 minutos sin conexión, puedes perder tu turno.',
+          )
+        }
+        await waitForStatus(signal, Math.max(retryDelay, error.delay || 0))
+        retryDelay = Math.min(retryDelay * 2, 30000)
+        continue
+      }
+      if (signal.aborted) throw Error('cancel')
+      retryDelay = 4000
+      say('retryStatus', '')
+      if (data.state === 'queued') {
+        queuePosition(data)
+        await waitForStatus(signal, 4000)
+        continue
+      }
+      $('queue').hidden = true
       if (data.state === 'ready') {
         if (
           typeof data.file !== 'string' ||
@@ -580,14 +662,15 @@ async function prepareRemote(url, task) {
       }
       if (data.state !== 'running') throw Error('status')
       const percent = Math.max(0, Math.min(100, Math.round(Number(data.progress) || 0)))
+      $('progress').hidden = false
       $('progress').value = percent
       say(
         'message',
         percent
           ? 'Preparando ' + payload.format.toUpperCase() + ' · ' + percent + ' %'
-          : 'Buscando la publicación…',
+          : 'Ya empezó la preparación de tu ' + payload.format.toUpperCase() + '…',
       )
-      await waitForStatus(signal)
+      await waitForStatus(signal, 2750)
     }
   } catch (err) {
     if (!signal.aborted && !(err instanceof ServiceError)) cancel()
@@ -599,6 +682,10 @@ async function prepareRemote(url, task) {
 
 function busy(value) {
   for (const id of ['link', 'clearLink', 'paste', 'mp3', 'mp4', 'quality', 'bookmark']) $(id).disabled = value
+  $('mediaForm').classList.toggle('pending', value)
+  $('instructions').hidden = value || !$('ready').hidden
+  $('queue').hidden = true
+  say('retryStatus', '')
   $('submit').hidden = value
   $('progress').removeAttribute('value')
   $('progress').hidden = $('cancel').hidden = !value
