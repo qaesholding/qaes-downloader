@@ -13,7 +13,10 @@ jobs:
       - name: Build and check the public service
         run: |
           docker build -t qaes-mobile .
-          docker run --rm --entrypoint python -v "$PWD/cloud/test_cloud.py:/app/cloud/test_cloud.py:ro" qaes-mobile -m unittest -v cloud.test_cloud
+          docker run --rm --entrypoint python --memory=1g --cpus=.5 --network=none \
+            -v "$PWD/cloud/test_cloud.py:/app/cloud/test_cloud.py:ro" \
+            -v "$PWD/cloud/test_pipeline.py:/app/cloud/test_pipeline.py:ro" \
+            qaes-mobile -m unittest -v cloud.test_cloud cloud.test_pipeline
           docker run -d --name qaes --cap-drop=ALL --security-opt=no-new-privileges --cpus=.5 --memory=512m -p 127.0.0.1:8080:8080 qaes-mobile
           trap 'docker logs qaes; docker rm -f qaes' EXIT
           curl -fsS --retry 8 --retry-all-errors --retry-delay 1 http://127.0.0.1:8080/healthz

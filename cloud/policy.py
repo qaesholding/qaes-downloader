@@ -1,12 +1,13 @@
 """Allow only individual public posts and their platform's media infrastructure."""
 from __future__ import annotations
 
+from contextlib import contextmanager
 import os
 import re
 import sys
 from urllib.parse import parse_qs, urlsplit
 
-from media import QUALITIES, MediaError, normalize
+from media import QUALITIES, Cancelled, MediaError, normalize
 from phone import _public, _worker
 
 INVALID = "Usa el enlace de una publicación pública compatible, no un perfil o una lista."
@@ -110,7 +111,7 @@ def worker(job, directory, cancel, connection):
 
         os.setsid()
         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
-        resource.setrlimit(resource.RLIMIT_CPU, (360, 365))
+        resource.setrlimit(resource.RLIMIT_CPU, (360, 1805))
         try:
             os.sched_setaffinity(0, {min(os.sched_getaffinity(0))})
         except OSError:
@@ -121,4 +122,19 @@ def worker(job, directory, cancel, connection):
                           OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", LANG="C.UTF-8")
     os.chdir(directory)
     sys.addaudithook(lambda event, args: check_network(network, event, args))
-    _worker(media_job, directory, cancel, connection)
+
+    @contextmanager
+    def conversion_slot():
+        # The parent releases the slot on exit, even on a forced cancellation.
+        connection.send("encode")
+        while not connection.poll(.2):
+            if cancel.is_set():
+                raise Cancelled()
+        if connection.recv() != "encode" or cancel.is_set():
+            raise Cancelled()
+        if sys.platform == "linux":
+            # Re-encoding a long HD clip can take more than six CPU minutes.
+            resource.setrlimit(resource.RLIMIT_CPU, (1800, 1805))
+        yield
+
+    _worker(media_job, directory, cancel, connection, conversion_slot=conversion_slot())

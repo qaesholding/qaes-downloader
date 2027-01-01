@@ -15,7 +15,7 @@ import unittest
 from unittest.mock import patch
 
 from cloud import policy
-from cloud.server import CTX, MAX_WAITING, ORIGIN, WAIT_LEASE, Paused, Service, TrafficBudget
+from cloud.server import CTX, MAX_WAITING, ORIGIN, STALLED, WAIT_LEASE, Paused, Service, TrafficBudget
 from media import MediaError, tool
 from phone import _guard
 
@@ -39,6 +39,7 @@ class _ControlledWorker:
         self.release = CTX.Semaphore(0)
         self.active = CTX.Value("i", 0)
         self.overlap = CTX.Event()
+        self.peak = CTX.Value("i", 0)
 
     def __call__(self, args, directory, cancel, connection):
         quality = args[3]
@@ -46,6 +47,7 @@ class _ControlledWorker:
             if self.active.value:
                 self.overlap.set()
             self.active.value += 1
+            self.peak.value = max(self.peak.value, self.active.value)
         try:
             self.start_order.put(quality)
             while not self.release.acquire(timeout=.1):
@@ -62,10 +64,45 @@ class _ControlledWorker:
                 self.active.value -= 1
 
 
+class _EncoderWorker:
+    """Model the duplex encoder handshake without running an actual conversion."""
+
+    def __init__(self):
+        self.admitted = CTX.Queue()
+        self.release = CTX.Semaphore(0)
+        self.begin = CTX.Event()
+        self.begin.set()
+
+    def __call__(self, args, directory, cancel, connection):
+        quality = args[3]
+        while not self.begin.wait(.1):
+            if cancel.is_set():
+                return
+        connection.send({"phase": "awaiting_conversion", "progress": 85})
+        connection.send("encode")
+        while not connection.poll(.1):
+            if cancel.is_set():
+                return
+        if connection.recv() != "encode":
+            raise AssertionError("Missing encoder grant")
+        self.admitted.put(quality)
+        if quality == 360:
+            # Simulate an encoder that hangs immediately after acquiring its slot.
+            time.sleep(90)
+            return
+        connection.send({"phase": "converting", "progress": 90, "conversion": 40})
+        while not self.release.acquire(timeout=.1):
+            if cancel.is_set():
+                return
+        path = Path(directory) / "result.mp4"
+        path.write_bytes(b"synthetic")
+        connection.send(("ready", path.name, "Sample.mp4"))
+
+
 class CloudTests(unittest.TestCase):
     def setUp(self):
         self.enterContext(patch.dict(os.environ, {"QAES_MONTHLY_GB": "35", "QAES_STOP_UTC": ""}))
-        self.server = Service(target=_fake_job)
+        self.server = Service(target=_fake_job, max_workers=1)
         self.addCleanup(self.server.close)
 
     def request(self, path, method="GET", job="", payload=None, origin=ORIGIN, start=None, addr="127.0.0.1"):
@@ -352,7 +389,7 @@ class CloudTests(unittest.TestCase):
 
     def test_shared_proxy_accepts_a_full_queue_and_polling_from_one_address(self):
         worker = _ControlledWorker()
-        self.server = Service(target=worker, shared_proxy=True)
+        self.server = Service(target=worker, shared_proxy=True, max_workers=1)
         self.addCleanup(self.server.close)
         _, data = self.request("/api/download", "POST", payload=EXAMPLE)
         tickets = [data["job"]]
@@ -373,6 +410,101 @@ class CloudTests(unittest.TestCase):
         for _ in range(32 - len(tickets)):
             self.assertTrue(self.server.allowed("127.0.0.1", submit=True))
         self.assertFalse(self.server.allowed("127.0.0.1", submit=True))
+
+    def test_five_active_workers_and_sixteen_waiting_behind_shared_proxy(self):
+        worker = _ControlledWorker()
+        self.server = Service(target=worker, shared_proxy=True)
+        self.addCleanup(self.server.close)
+        # Every request has the same observed proxy address. Distinct qualities
+        # let the parent identify the sixth and seventh processes as they start.
+        running = [self.submit(240, 1) for _ in range(5)]
+        self.assertEqual([worker.start_order.get(timeout=30) for _ in running], [240] * 5)
+        waiting = [self.submit(value, 1) for value in [720, 1080] + [480] * 14]
+        self.assertEqual(len(set(running + waiting)), 21)
+        self.assertEqual(worker.active.value, 5)
+        headers, _ = self.request("/api/download", "POST", payload=EXAMPLE, addr="192.0.2.1")
+        self.assertEqual(headers["status"], 429)
+        for index, key in enumerate(running + waiting):
+            status = self.status(key)
+            self.assertEqual((status["active"], status["capacity"]), (5, 5))
+            if index < 5:
+                self.assertEqual(status["state"], "running")
+            else:
+                self.assertEqual(status["state"], "queued")
+                self.assertEqual((status["position"], status["waiting"]), (index - 4, 16))
+
+        worker.release.release()
+        self.assertEqual(worker.start_order.get(timeout=30), 720)
+        self.assertEqual(sum(self.status(key)["state"] == "ready" for key in running), 1)
+        sixth = self.status(waiting[0])
+        self.assertEqual((sixth["state"], sixth["active"], sixth["capacity"]), ("running", 5, 5))
+        self.assert_waiting(waiting[1], 1, 15)
+        self.assert_waiting(waiting[-1], 15, 15)
+
+        self.assertEqual(self.request("/api/cancel", "POST", job=waiting[0])[0]["status"], 200)
+        self.assertEqual(worker.start_order.get(timeout=30), 1080)
+        self.assertEqual(self.request("/api/status", job=waiting[0])[0]["status"], 404)
+        self.assertEqual(self.status(waiting[1])["state"], "running")
+        self.assert_waiting(waiting[2], 1, 14)
+        self.assertEqual(self.request("/api/cancel", "POST", job=waiting[2])[0]["status"], 200)
+        self.assert_waiting(waiting[3], 1, 13)
+        self.assert_waiting(waiting[-1], 13, 13)
+        self.assertEqual(worker.active.value, 5)
+        self.assertEqual(worker.peak.value, 5)
+
+    def await_status(self, key, **expected):
+        deadline = time.monotonic() + 30
+        while True:
+            status = self.status(key)
+            if all(status.get(field) == value for field, value in expected.items()):
+                return status
+            if status["state"] in {"ready", "error"} or time.monotonic() >= deadline:
+                self.fail(f"Expected {expected}, got {status}")
+            time.sleep(.2)
+
+    def test_encoder_capacity_and_cancel_release(self):
+        worker = _EncoderWorker()
+        self.server = Service(target=worker, shared_proxy=True, max_workers=5)
+        self.addCleanup(self.server.close)
+        first = self.submit(240, 1)
+        self.assertEqual(worker.admitted.get(timeout=30), 240)
+        second = self.submit(480, 1)
+        self.assertEqual(worker.admitted.get(timeout=30), 480)
+        third = self.submit(720, 1)
+        self.await_status(third, state="running", phase="awaiting_conversion", progress=85, encoderPosition=1)
+        for key in (first, second):
+            self.await_status(key, state="running", phase="converting", progress=90, conversion=40)
+        self.assertEqual(self.request("/api/cancel", "POST", job=first)[0]["status"], 200)
+        self.assertEqual(worker.admitted.get(timeout=30), 720)
+        self.assertEqual(self.request("/api/status", job=first)[0]["status"], 404)
+        status = self.await_status(third, state="running", phase="converting", progress=90, conversion=40)
+        self.assertNotIn("encoderPosition", status)
+        self.assertEqual(self.status(second)["state"], "running")
+        worker.release.release()
+        worker.release.release()
+        self.assert_finished(second)
+        self.assert_finished(third)
+        self.assertFalse(self.server.encoders)
+
+    def test_stall_at_85_frees_encoder_and_advances_the_queue(self):
+        worker = _EncoderWorker()
+        self.server.target = worker
+        stalled = self.submit(360, 1)
+        self.assertEqual(worker.admitted.get(timeout=30), 360)
+        self.await_status(stalled, phase="awaiting_conversion", progress=85)
+        # Keep the successor at the download phase until the real timeout is restored.
+        worker.begin.clear()
+        successor = self.submit(720, 2)
+        self.assert_waiting(successor, 1, 1)
+        with patch("cloud.server.STALL_SECONDS", 0):
+            self.await_status(stalled, state="error", error=STALLED)
+            self.await_status(successor, state="running")
+            self.assertFalse(self.server.encoders)
+        worker.begin.set()
+        self.assertEqual(worker.admitted.get(timeout=30), 720)
+        self.await_status(successor, phase="converting", progress=90, conversion=40)
+        worker.release.release()
+        self.assert_finished(successor)
 
     def test_full_waiting_queue_and_reclaimed_slot(self):
         worker = self.controlled()

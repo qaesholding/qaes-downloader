@@ -93,7 +93,7 @@ def _guard(event, args):
             raise PermissionError(INVALID)
 
 
-def _worker(job, directory, cancel, connection):
+def _worker(job, directory, cancel, connection, *, conversion_slot=None):
     """Run extraction off the UI thread and outside the server process."""
     def check():
         if cancel.is_set():
@@ -116,7 +116,8 @@ def _worker(job, directory, cancel, connection):
         addresses = socket.getaddrinfo(parts.hostname, parts.port or 443, type=socket.SOCK_STREAM)
         if not addresses or not all(_public(entry[4][0]) for entry in addresses):
             raise MediaError(INVALID)
-        path = download_media(url, output, quality, Path(directory), connection.send, check, on_info=title)
+        path = download_media(url, output, quality, Path(directory), connection.send, check,
+                              on_info=title, conversion_slot=conversion_slot)
         check()
         connection.send(("ready", path.name, name + "." + output))
     except Cancelled:

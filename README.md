@@ -31,7 +31,9 @@ Los paquetes de escritorio incluyen el motor de descarga, FFmpeg y Deno. Windows
 
 Los archivos directos y las publicaciones públicas de Bluesky, Mastodon y PeerTube se procesan localmente cuando su servidor admite la conexión. Para un archivo compatible sin conversión, selecciona **Original**. Al convertir se carga [FFmpeg.wasm](https://github.com/ffmpegwasm/ffmpeg.wasm) desde jsDelivr o unpkg y se comprueba la integridad de la versión 0.12.10 de @ffmpeg/core. Necesitas espacio y memoria suficientes.
 
-Si hay más gente esperando, verás tu posición en la fila. Cuando llegue tu turno, la conversión empezará automáticamente. Puedes cancelar en cualquier momento. Mantén la pestaña abierta. Si el navegador deja de consultar durante tres minutos, se libera tu lugar. La fila admite hasta 16 personas en espera, además de una conversión en curso.
+El servidor prepara **hasta cinco descargas simultáneas**. A partir de la sexta verás tu posición en la fila, que admite hasta 16 en espera. Cuando llegue tu turno, la descarga empezará automáticamente. Mantén abierta la pestaña. Si mientras esperas el navegador deja de consultar el estado durante tres minutos, se libera tu lugar. Puedes cancelar en cualquier momento.
+
+Si hay que volver a codificar el video para que tu celular pueda reproducirlo, verás el progreso de esa etapa por separado. Pueden convertirse dos videos de este tipo al mismo tiempo. Los demás archivos pueden seguir descargándose. Si se interrumpe la conexión, puedes actualizar el estado sin enviar otra solicitud.
 
 Cuando aparece el aviso del servidor de QAES, **Descargar** envía el enlace, formato y calidad al [servicio de conversión](cloud/README.md). Solo procesa publicaciones individuales de las redes admitidas, entre ellas YouTube, TikTok, Instagram, Facebook, X, Reddit y Vimeo. No compartas el enlace temporal al resultado. Dura 10 minutos y cualquiera que lo tenga puede obtener el archivo. Los límites de uso del servidor y las restricciones de cada plataforma pueden impedir la descarga. La aplicación para Android y el modo Wi-Fi funcionan independientemente del servidor.
 

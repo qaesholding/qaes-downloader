@@ -110,10 +110,23 @@
                 <p id="queuePosition"></p>
               </div>
             </div>
+            <p id="queueCapacity" hidden></p>
             <p>Mantén abierta esta pestaña. Cuando llegue tu turno, prepararemos el archivo automáticamente.</p>
           </section>
-          <progress id="progress" aria-label="Progreso de descarga" max="100" hidden></progress>
+          <div id="work">
+            <div id="stage" role="status" aria-atomic="true" hidden>
+              <div class="stageHeading">
+                <span class="stageSpinner" aria-hidden="true"></span>
+                <strong id="stageTitle"></strong>
+                <span id="stagePercent" hidden></span>
+              </div>
+              <p id="stageInfo"></p>
+            </div>
+            <progress id="progress" aria-label="Progreso de descarga" max="100" hidden></progress>
+            <p id="takingTime" hidden></p>
+          </div>
           <p id="retryStatus" role="status" hidden></p>
+          <button type="button" id="refreshStatus" hidden>Actualizar estado</button>
           <button type="button" id="cancel" hidden>Cancelar</button>
         </form>
         <div class="extras">

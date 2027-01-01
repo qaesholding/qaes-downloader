@@ -382,6 +382,7 @@ h2 {
 #mediaForm.pending + .extras {
   display: none;
 }
+#work.showStage,
 #queue {
   background: white;
   border: 1px solid #e4ddfe;
@@ -431,6 +432,88 @@ h2 {
   font-size: 13px;
   line-height: 1.55;
   margin-top: 11px;
+}
+#queueCapacity {
+  color: var(--accent);
+  font-weight: 650;
+}
+.stageHeading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  line-height: 1.35;
+}
+#stageTitle {
+  font-weight: 760;
+  letter-spacing: -0.02em;
+}
+#stagePercent {
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 16px;
+  font-weight: 770;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+.stageSpinner {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid var(--hover);
+  border-top-color: var(--accent);
+  border-right-color: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stageSpinner {
+    animation: turn 1s linear infinite;
+  }
+}
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+#stageInfo,
+#takingTime {
+  font-size: 13px;
+  line-height: 1.55;
+}
+#work.showStage #progress {
+  display: block;
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--hover);
+  border-radius: 6px;
+  margin-top: 12px;
+}
+#work.showStage #progress::-webkit-progress-bar {
+  background: var(--hover);
+  border-radius: 6px;
+}
+#work.showStage #progress::-webkit-progress-value {
+  background: var(--button);
+  border-radius: 6px;
+}
+#work.showStage #progress::-moz-progress-bar {
+  background: var(--button);
+  border-radius: 6px;
+}
+#takingTime {
+  padding-top: 10px;
+  border-top: 1px solid #ece7ff;
+}
+#refreshStatus {
+  width: 100%;
+  font-size: 14px;
+  font-weight: 700;
+  min-height: 44px;
+  margin-top: 8px;
+  color: #4d2abd;
+}
+#refreshStatus:disabled {
+  opacity: 0.55;
 }
 #retryStatus {
   color: #634316;

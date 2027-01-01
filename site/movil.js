@@ -506,44 +506,57 @@ class RetryStatus extends Error {
 }
 async function request(path, { job, payload, signal } = {}) {
   const controller = new AbortController()
-  const stop = () => controller.abort()
-  const timeout = setTimeout(stop, path === 'status' ? 12000 : 30000)
-  signal?.addEventListener('abort', stop, { once: true })
+  let stop, timeout
+  // Abort the fetch and unblock the UI even when a browser stalls while
+  // reading the response body. Late responses cannot update the view.
+  const deadline = new Promise((_, reject) => {
+    stop = () => {
+      controller.abort()
+      reject(new DOMException('Request interrupted', 'AbortError'))
+    }
+    timeout = setTimeout(stop, path === 'status' ? 12000 : 30000)
+    if (signal?.aborted) stop()
+    else signal?.addEventListener('abort', stop, { once: true })
+  })
   try {
-    const headers = {}
-    if (job) headers.Authorization = 'Bearer ' + job
-    if (payload) headers['Content-Type'] = 'application/json'
-    const response = await fetch(endpoint + '/api/' + path, {
-      method: path === 'status' ? 'GET' : 'POST',
-      headers,
-      body: payload ? JSON.stringify(payload) : undefined,
-      mode: 'cors',
-      redirect: 'error',
-      credentials: 'omit',
-      cache: 'no-store',
-      referrerPolicy: 'no-referrer',
-      signal: controller.signal,
-      keepalive: path === 'cancel',
-    })
-    if (path === 'status') {
-      if (response.status === 408 || response.status === 429 || response.status >= 500)
-        throw new RetryStatus(response)
-      if (response.status === 404 || response.status === 410)
-        throw new ServiceError('El turno venció o se canceló. Pulsa Descargar para volver a intentarlo.')
-    }
-    const data = response.ok ? await response.json() : await response.json().catch(() => ({}))
-    if (!response.ok || data.state === 'error') {
-      throw new ServiceError(
-        typeof data.error === 'string' && data.error
-          ? data.error.slice(0, 240)
-          : 'No se pudo preparar la publicación.',
-      )
-    }
-    return data
+    return await Promise.race([exchange(path, job, payload, controller.signal), deadline])
   } finally {
     clearTimeout(timeout)
     signal?.removeEventListener('abort', stop)
   }
+}
+
+async function exchange(path, job, payload, signal) {
+  const headers = {}
+  if (job) headers.Authorization = 'Bearer ' + job
+  if (payload) headers['Content-Type'] = 'application/json'
+  const response = await fetch(endpoint + '/api/' + path, {
+    method: path === 'status' ? 'GET' : 'POST',
+    headers,
+    body: payload ? JSON.stringify(payload) : undefined,
+    mode: 'cors',
+    redirect: 'error',
+    credentials: 'omit',
+    cache: 'no-store',
+    referrerPolicy: 'no-referrer',
+    signal,
+    keepalive: path === 'cancel',
+  })
+  if (path === 'status') {
+    if (response.status === 408 || response.status === 429 || response.status >= 500)
+      throw new RetryStatus(response)
+    if (response.status === 404 || response.status === 410)
+      throw new ServiceError('El turno venció o se canceló. Pulsa Reintentar para volver a la fila.')
+  }
+  const data = response.ok ? await response.json() : await response.json().catch(() => ({}))
+  if (!response.ok || data.state === 'error') {
+    throw new ServiceError(
+      typeof data.error === 'string' && data.error
+        ? data.error.slice(0, 240)
+        : 'No se pudo preparar la publicación.',
+    )
+  }
+  return data
 }
 
 function waitForStatus(signal, delay) {
@@ -556,6 +569,8 @@ function waitForStatus(signal, delay) {
       window.removeEventListener('pageshow', restored)
       window.removeEventListener('online', done)
       document.removeEventListener('visibilitychange', visible)
+      $('refreshStatus').removeEventListener('click', done)
+      $('refreshStatus').disabled = true
       if (signal.aborted) reject(Error('cancel'))
       else resolve()
     }
@@ -570,11 +585,13 @@ function waitForStatus(signal, delay) {
     window.addEventListener('pageshow', restored)
     window.addEventListener('online', done)
     document.addEventListener('visibilitychange', visible)
+    $('refreshStatus').addEventListener('click', done)
+    $('refreshStatus').disabled = false
     if (signal.aborted) done()
   })
 }
 
-function queuePosition({ position, waiting }) {
+function queuePosition({ position, waiting, active, capacity }) {
   const valid =
     Number.isSafeInteger(position) && Number.isSafeInteger(waiting) && position > 0 && position <= waiting
   const next = valid && position === 1
@@ -582,10 +599,99 @@ function queuePosition({ position, waiting }) {
   const label = valid ? 'Posición ' + position + ' de ' + waiting : 'Calculando posición…'
   if ($('queueTitle').textContent !== title) $('queueTitle').textContent = title
   if ($('queuePosition').textContent !== label) $('queuePosition').textContent = label
+  const hasCapacity =
+    Number.isSafeInteger(capacity) &&
+    capacity > 0 &&
+    Number.isSafeInteger(active) &&
+    active >= 0 &&
+    active <= capacity
+  const summary = hasCapacity ? active + ' de ' + capacity + ' lugares en uso.' : ''
+  if ($('queueCapacity').textContent !== summary) say('queueCapacity', summary)
+  $('stage').hidden = $('takingTime').hidden = true
+  $('work').classList.remove('showStage')
   $('queue').classList.toggle('next', next)
   $('queue').hidden = false
   $('progress').hidden = true
   say('message', '')
+}
+
+function reportProgress(data, format, stage) {
+  // Older servers report a coarse 85% while transcoding. Never reuse that
+  // figure as a conversion measurement, or infer progress from elapsed time.
+  const validPercent = (value) => Number.isFinite(value) && value >= 0 && value <= 100
+  const overall = validPercent(data.progress) ? data.progress : null
+  const phase = data.phase || (overall >= 85 ? 'preparing' : 'downloading')
+  const output = format.toUpperCase()
+  const position =
+    phase === 'awaiting_conversion' && Number.isSafeInteger(data.encoderPosition) && data.encoderPosition > 0
+      ? data.encoderPosition
+      : null
+  let title,
+    info,
+    percent = null
+  switch (phase) {
+    case 'downloading':
+      title = overall ? 'Descargando contenido' : 'Buscando la publicación'
+      info = 'Mantén abierta esta pestaña mientras recibimos el archivo.'
+      if (overall) percent = overall
+      break
+    case 'merging':
+      title = 'Uniendo video y audio'
+      info = 'Las pistas llegaron por separado. Estamos combinándolas en un archivo.'
+      break
+    case 'awaiting_conversion':
+      title = 'Esperando para convertir'
+      info = position
+        ? 'Posición ' +
+          position +
+          ' en la fila de conversión. ' +
+          (position === 1 ? 'Tu video es el siguiente.' : 'Empezará automáticamente cuando sea tu turno.')
+        : 'El contenido ya se descargó. La conversión empezará automáticamente cuando haya un lugar libre.'
+      break
+    case 'converting':
+      title = 'Convirtiendo a ' + output
+      info =
+        format === 'mp4'
+          ? 'El video ya se descargó. Si es largo o está en 1080p, convertirlo puede tardar varios minutos.'
+          : 'El contenido ya se descargó. La conversión puede tardar unos minutos.'
+      if (validPercent(data.conversion)) percent = data.conversion
+      break
+    case 'finalizing':
+      title = 'Finalizando el ' + output
+      info = 'Estamos preparando el archivo para que puedas guardarlo.'
+      break
+    default:
+      title = 'Preparando el ' + output
+      info = 'Preparar el archivo puede tardar unos minutos. Mantén abierta la pestaña.'
+  }
+
+  const key = phase + ':' + percent + ':' + position
+  if (stage.key !== key) {
+    stage.key = key
+    stage.changed = Date.now()
+    $('stageTitle').textContent = title
+    $('stageInfo').textContent = info
+    say('stagePercent', percent === null ? '' : Math.floor(percent) + ' %')
+    $('progress').hidden = percent === null
+    if (percent === null) $('progress').removeAttribute('value')
+    else {
+      $('progress').setAttribute(
+        'aria-label',
+        phase === 'converting' ? 'Progreso de conversión' : 'Progreso de descarga',
+      )
+      $('progress').value = percent
+    }
+    $('stage').hidden = false
+    $('work').classList.add('showStage')
+    say('message', '')
+  }
+  const slow = Date.now() - stage.changed >= 45000
+  const tip =
+    phase === 'converting'
+      ? 'Si la conversión pasa 90 segundos sin avanzar, se detendrá y podrás reintentar. Actualizar el estado conserva tu descarga.'
+      : 'Esta etapa está tardando. Puedes actualizar el estado sin repetir la descarga o cancelar y volver a intentarlo.'
+  if ($('takingTime').hidden === slow) say('takingTime', slow ? tip : '')
+  $('refreshStatus').hidden = !slow
 }
 
 async function prepareRemote(url, task) {
@@ -612,6 +718,7 @@ async function prepareRemote(url, task) {
   const cancel = () => request('cancel', { job }).catch(() => {})
   signal.addEventListener('abort', cancel, { once: true })
   let retryDelay = 4000
+  const stage = { key: null, changed: 0 }
   try {
     while (!signal.aborted) {
       let data
@@ -633,6 +740,7 @@ async function prepareRemote(url, task) {
             'Reintentando la conexión… Mantén abierta la pestaña. Tras 3 minutos sin conexión, puedes perder tu turno.',
           )
         }
+        $('refreshStatus').hidden = false
         await waitForStatus(signal, Math.max(retryDelay, error.delay || 0))
         retryDelay = Math.min(retryDelay * 2, 30000)
         continue
@@ -640,7 +748,9 @@ async function prepareRemote(url, task) {
       if (signal.aborted) throw Error('cancel')
       retryDelay = 4000
       say('retryStatus', '')
+      $('refreshStatus').hidden = true
       if (data.state === 'queued') {
+        stage.key = null
         queuePosition(data)
         await waitForStatus(signal, 4000)
         continue
@@ -661,15 +771,7 @@ async function prepareRemote(url, task) {
         return
       }
       if (data.state !== 'running') throw Error('status')
-      const percent = Math.max(0, Math.min(100, Math.round(Number(data.progress) || 0)))
-      $('progress').hidden = false
-      $('progress').value = percent
-      say(
-        'message',
-        percent
-          ? 'Preparando ' + payload.format.toUpperCase() + ' · ' + percent + ' %'
-          : 'Ya empezó la preparación de tu ' + payload.format.toUpperCase() + '…',
-      )
+      reportProgress(data, payload.format, stage)
       await waitForStatus(signal, 2750)
     }
   } catch (err) {
@@ -684,7 +786,9 @@ function busy(value) {
   for (const id of ['link', 'clearLink', 'paste', 'mp3', 'mp4', 'quality', 'bookmark']) $(id).disabled = value
   $('mediaForm').classList.toggle('pending', value)
   $('instructions').hidden = value || !$('ready').hidden
-  $('queue').hidden = true
+  $('queue').hidden = $('stage').hidden = $('takingTime').hidden = $('refreshStatus').hidden = true
+  $('work').classList.remove('showStage')
+  $('progress').setAttribute('aria-label', 'Progreso de descarga')
   say('retryStatus', '')
   $('submit').hidden = value
   $('progress').removeAttribute('value')
@@ -707,6 +811,7 @@ async function prepareFile(url) {
     const aborted = task.signal.aborted
     task.abort()
     resetDownload()
+    $('submitText').textContent = 'Reintentar ' + selected.toUpperCase()
     if (aborted) return say('message', 'Descarga cancelada.')
     if (remote)
       return fallback(

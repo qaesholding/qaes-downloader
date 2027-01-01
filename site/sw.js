@@ -1,6 +1,6 @@
 'use strict'
 
-const cacheName = 'qaes-mobile-5'
+const cacheName = 'qaes-mobile-6'
 const shell = [
   '/',
   '/movil.html',
@@ -25,7 +25,14 @@ const shell = [
   '/mobile-qr.svg',
 ]
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(cacheName).then((cache) => cache.addAll(shell)))
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(cacheName)
+      await cache.addAll(shell.map((path) => new Request(path, { cache: 'reload' })))
+      // Apply the new shell on the next navigation, without reloading an active job.
+      await self.skipWaiting()
+    })(),
+  )
 })
 self.addEventListener('activate', (event) => {
   event.waitUntil(
@@ -52,7 +59,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     (async () => {
       try {
-        const response = await fetch(request)
+        const response = await fetch(request, { cache: 'no-cache' })
         if (response.ok) return response
       } catch {
         // A saved copy allows access to the local list without a connection.

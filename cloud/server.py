@@ -1,4 +1,4 @@
-"""Single-worker FIFO queue, expiring jobs and streaming HTTP delivery."""
+"""Bounded FIFO queue, expiring jobs and streaming HTTP delivery."""
 from __future__ import annotations
 
 import atexit
@@ -13,6 +13,7 @@ import re
 import secrets
 import shutil
 import signal
+import sys
 import tempfile
 import threading
 import time
@@ -27,12 +28,22 @@ BUSY = "El servidor está ocupado. Vuelve a intentarlo en unos minutos."
 FULL = "La fila está llena. Vuelve a intentarlo en unos minutos."
 EXPIRED = "La descarga venció o se canceló. Vuelve a pegar el enlace."
 FAILED = "No pudimos descargar esta publicación. Revisa si es pública o prueba desde la app de escritorio."
+MAX_WORKERS = 5
+MAX_ENCODERS = 2
 MAX_WAITING = 16
 WAIT_LEASE = 180
 MAX_SECONDS = 12 * 60
+ENCODE_SECONDS = 30 * 60
+STALL_SECONDS = 90
+STALLED = "La conversión dejó de avanzar. Vuelve a intentarlo o elige otra calidad."
+TIMED_OUT = "Se agotó el tiempo de preparación. Prueba otra calidad o usa la app de escritorio."
 LIFETIME = 10 * 60
 MIN_FREE = 128 * 1024 * 1024
-CTX = multiprocessing.get_context("spawn")
+# On Linux the clean fork server shares the read-only downloader imports
+# across workers without forking the multithreaded HTTP process.
+CTX = multiprocessing.get_context("forkserver" if sys.platform == "linux" else "spawn")
+if sys.platform == "linux":
+    CTX.set_forkserver_preload(["cloud.policy"])
 
 
 class Paused(Exception):
@@ -95,7 +106,7 @@ class TrafficBudget:
 class Job:
     def __init__(self, output):
         self.output = output
-        self.cancel = CTX.Event()
+        self.cancel = threading.Event()
         self.directory = tempfile.TemporaryDirectory(prefix="qaes-", ignore_cleanup_errors=True)
         self.expires = float("inf")
         self.readers = 0
@@ -144,20 +155,25 @@ def terminate(child):
 
 
 class Service:
-    def __init__(self, target=worker, budget=None, *, shared_proxy=False):
+    def __init__(self, target=worker, budget=None, *, shared_proxy=False, max_workers=MAX_WORKERS):
+        if type(max_workers) is not int or not 1 <= max_workers <= MAX_WORKERS:
+            raise ValueError("Invalid worker limit")
+        self.max_workers = max_workers
         self.budget = budget or TrafficBudget()
         self.target = target
         self.jobs = {}
         # Only pending jobs retain their source URL. Finished downloads never
         # occupy a place in line, even while a client is streaming a result.
         self.waiting = OrderedDict()
-        self.active = None
+        self.active = {}
+        # The parent owns the encoder queue so an interrupted process cannot
+        # permanently take a slot with it. Only full video re-encodes queue here.
+        self.encoders = OrderedDict()
         self.shared_proxy = shared_proxy
         self.lock = threading.RLock()
         self.submitted = deque()
         self.requests = deque()
         self.stopping = threading.Event()
-        self.task = None
         threading.Thread(target=self.reaper, daemon=True).start()
 
     def reap(self):
@@ -180,8 +196,9 @@ class Service:
         with self.lock:
             for job in self.jobs.values():
                 job.cancel.set()
-        if self.task:
-            self.task.join(6)
+            tasks = list(self.active.values())
+        for task in tasks:
+            task.join(6)
         with self.lock:
             for job in self.jobs.values():
                 job.directory.cleanup()
@@ -222,10 +239,10 @@ class Service:
 
     def _advance(self):
         """Claim the oldest live request under the same lock as submit/cancel."""
-        if self.active is not None or self.stopping.is_set():
+        if self.stopping.is_set():
             return
         self.reap()
-        while self.waiting:
+        while self.waiting and len(self.active) < self.max_workers:
             key, args = self.waiting.popitem(last=False)
             job = self.jobs[key]
             try:
@@ -233,44 +250,93 @@ class Service:
                 self.budget.reserve()
                 if shutil.disk_usage(job.directory.name).free < MIN_FREE:
                     raise Paused("Falta espacio temporal en el servidor. Inténtalo más tarde.")
-                self.active = key
-                job.status["state"] = "running"
+                job.status.update(state="running", phase="downloading")
                 task = threading.Thread(target=self.monitor, args=(job, args), daemon=True)
+                self.active[job] = task
                 task.start()
-                self.task = task
-                return
             except (OSError, RuntimeError, Paused) as error:
-                self.active = None
+                self.active.pop(job, None)
                 job.finish(("error", str(error) if isinstance(error, Paused) else FAILED))
+
+    def _update(self, job, data):
+        """Apply only public progress fields, never worker paths or metadata."""
+        with self.lock:
+            if isinstance(data, int):
+                job.status["progress"] = min(99, max(job.status["progress"], data))
+                return
+            phase = data["phase"]
+            if phase not in {"merging", "awaiting_conversion", "converting", "finalizing"}:
+                raise ValueError("Unknown phase")
+            job.status.update(phase=phase, progress=min(99, max(job.status["progress"], int(data["progress"]))))
+            if data.get("conversion") is None:
+                job.status.pop("conversion", None)
+            else:
+                job.status["conversion"] = min(100, max(0, int(data["conversion"])))
+
+    def _grant_encoder(self, job, child, pipe):
+        with self.lock:
+            self.encoders[job] = None
+        deadline = time.monotonic() + ENCODE_SECONDS
+        while child.is_alive() and not job.cancel.is_set() and not self.budget.stopped():
+            with self.lock:
+                if list(self.encoders).index(job) < MAX_ENCODERS:
+                    pipe.send("encode")
+                    return True
+            if time.monotonic() >= deadline:
+                break
+            job.cancel.wait(.25)
+        return False
 
     def monitor(self, job, args):
         result = ("error", FAILED)
         try:
-            reader, writer = CTX.Pipe(duplex=False)
+            reader, writer = CTX.Pipe()
             with reader, writer:
-                child = CTX.Process(target=self.target, args=(args, job.directory.name, job.cancel, writer), daemon=True)
+                # Never reuse a killed process's synchronization primitives in
+                # HTTP handlers. A worker timeout must also preserve its error.
+                stop = CTX.Event()
+                child = CTX.Process(target=self.target, args=(args, job.directory.name, stop, writer), daemon=True)
                 child.start()
                 writer.close()
                 deadline = time.monotonic() + MAX_SECONDS
+                activity = None
                 try:
                     while not job.cancel.is_set():
                         if self.budget.stopped():
                             result = ("error", "El servicio móvil está en pausa. Usa la app de escritorio.")
                             break
-                        if time.monotonic() > deadline or shutil.disk_usage(job.directory.name).free < MIN_FREE:
+                        now = time.monotonic()
+                        if now > deadline:
+                            result = ("error", TIMED_OUT)
+                            break
+                        if activity is not None and now - activity > STALL_SECONDS:
+                            result = ("error", STALLED)
+                            break
+                        if shutil.disk_usage(job.directory.name).free < MIN_FREE:
+                            result = ("error", "Falta espacio temporal en el servidor. Inténtalo más tarde.")
                             break
                         if reader.poll(0.25):
                             data = reader.recv()
-                            if isinstance(data, int):
-                                job.status["progress"] = data
+                            if isinstance(data, (int, dict)):
+                                self._update(job, data)
+                                if job.status["progress"] >= 85:
+                                    activity = time.monotonic()
+                            elif data == "encode":
+                                if not self._grant_encoder(job, child, reader):
+                                    result = ("error", TIMED_OUT)
+                                    break
+                                activity = time.monotonic()
+                                deadline = activity + ENCODE_SECONDS
                             else:
                                 result = data
                                 break
                         elif not child.is_alive():
                             break
                 finally:
+                    if child.is_alive():
+                        stop.set()
                     terminate(child)
-        except (EOFError, OSError, RuntimeError, ValueError):
+        except (EOFError, KeyError, OSError, RuntimeError, TypeError, ValueError):
             result = ("error", FAILED)
         finally:
             with self.lock:
@@ -280,7 +346,8 @@ class Service:
                     job.status.update(state="error", error=FAILED)
                     job.expires = time.monotonic() + 120
                 finally:
-                    self.active = None
+                    self.encoders.pop(job, None)
+                    self.active.pop(job, None)
                     self._advance()
 
     def file(self, path, env, respond):
@@ -288,7 +355,7 @@ class Service:
             job = next((j for j in self.jobs.values() if j.status["file"] == path), None)
             if not job or job.cancel.is_set() or job.expires < time.monotonic():
                 return respond(404, {"error": EXPIRED})
-            if job.readers >= 2 or sum(j.readers for j in self.jobs.values()) >= 4:
+            if job.readers >= 2 or sum(j.readers for j in self.jobs.values()) >= MAX_WORKERS:
                 return respond(429, {"error": BUSY})
             size = job.path.stat().st_size
             header = env.get("HTTP_RANGE")
@@ -361,7 +428,7 @@ class Service:
             return body
 
         if path == "/healthz" and method in ("GET", "HEAD"):
-            return respond(200, {"ok": True})
+            return respond(200, {"ok": True, "capacity": self.max_workers})
         if origin != ORIGIN and (origin is not None or not path.startswith("/file/")):
             return respond(403, {"error": "Origen no admitido."})
         if not self.allowed(addr):
@@ -406,7 +473,9 @@ class Service:
                         job.expires = 0
                         self.reap()
                     return respond(200, {"ok": True})
-                status = dict(job.status)
+                status = dict(job.status, active=len(self.active), capacity=self.max_workers)
+                if job in self.encoders and status.get("phase") == "awaiting_conversion":
+                    status["encoderPosition"] = max(0, list(self.encoders).index(job) + 1 - MAX_ENCODERS)
                 if status["state"] == "queued":
                     job.last_seen = time.monotonic()
                     status.update(position=list(self.waiting).index(token[1]) + 1,
@@ -427,8 +496,8 @@ def main():
         import ipaddress
         settings.update(trusted_proxy=str(ipaddress.ip_address(proxy)), trusted_proxy_count=1,
                         trusted_proxy_headers={"x-forwarded-for", "x-forwarded-proto"})
-    serve(service, host="0.0.0.0", port=int(os.environ.get("PORT", "8080")), threads=6,
-          connection_limit=32, channel_timeout=45, max_request_header_size=16384,
+    serve(service, host="0.0.0.0", port=int(os.environ.get("PORT", "8080")), threads=10,
+          connection_limit=48, channel_timeout=45, max_request_header_size=16384,
           max_request_body_size=8192, outbuf_high_watermark=512 * 1024,
           expose_tracebacks=False, **settings)
 
