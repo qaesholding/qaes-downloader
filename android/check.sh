@@ -17,13 +17,15 @@ adb reverse tcp:9484 tcp:9484
 adb install "$testdir/emulator-test.apk"
 adb logcat -c
 adb shell am start -W -n com.qaesholding.downloader/.MainActivity
-for _ in $(seq 1 100); do
-  adb logcat -d -s QAES_TEST AndroidRuntime > "$testdir/device.log"
+for _ in $(seq 1 65); do
+  adb logcat -d -s QAES_TEST AndroidRuntime chromium > "$testdir/device.log"
   if grep -qE 'PASSED|FAILED|FATAL EXCEPTION' "$testdir/device.log"; then break; fi
   sleep 2
 done
 cat "$testdir/device.log"
 grep -q PASSED "$testdir/device.log"
-adb pull /sdcard/Download/QaesDownloader "$testdir/results"
+mkdir -p "$testdir/results"
+adb pull /sdcard/Movies/QaesDownloader/. "$testdir/results/"
+adb pull /sdcard/Music/QaesDownloader/. "$testdir/results/"
 test "$(ffprobe -v error -select_streams v:0 -show_entries stream=height -of csv=p=0 "$testdir"/results/*.mp4)" = "240"
 test "$(ffprobe -v error -select_streams a:0 -show_entries stream=bit_rate -of csv=p=0 "$testdir"/results/*.mp3)" = "192000"

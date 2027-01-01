@@ -75,7 +75,8 @@ footer img {width:67px;vertical-align:middle;margin-left:5px;filter:brightness(0
     <button id="open" hidden>Abrir archivo</button>
   </section>
   <aside>
-    <p>Usa contenido que tengas permiso de guardar. La calidad depende del original y de la red social.</p>
+    <p><b>MP4 en la Galería · MP3 en Música</b></p>
+    <p>Busca el álbum QaesDownloader. La calidad depende de la publicación. Guarda solo contenido autorizado.</p>
   </aside>
   <footer><span>Hecho por <img alt="QAES" src="qaes.png"></span><button id="licenses">Licencias</button></footer>
 </main>
@@ -109,6 +110,14 @@ function update(state,message,n) {
   if(!busy) $('cancel').disabled=false
   if(state==='done') $('url').value=''
   $('submit').textContent=busy?'Procesando…':'Descargar '+format.toUpperCase()
+}
+function prefill(value,kind,quality) {
+  paste(value)
+  select(kind)
+  if(Array.from($('quality').options).some(option=>option.value===quality)) {
+    $('quality').value=quality
+    saved[kind]=Number(quality)
+  }
 }
 function paste(value){$('url').value=value; update('idle','',0)}
 $('url').oninput=()=>update('idle','',0)

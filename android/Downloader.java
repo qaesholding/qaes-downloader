@@ -138,9 +138,12 @@ final class Downloader {
             safe = safe.substring(0, safe.offsetByCodePoints(safe.length(), -1));
         data.put(MediaStore.MediaColumns.DISPLAY_NAME, safe + (audio ? ".mp3" : ".mp4"));
         data.put(MediaStore.MediaColumns.MIME_TYPE, audio ? "audio/mpeg" : "video/mp4");
-        data.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/QaesDownloader");
+        String folder = audio ? Environment.DIRECTORY_MUSIC : Environment.DIRECTORY_MOVIES;
+        Uri collection = audio ? MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+                : MediaStore.Video.Media.EXTERNAL_CONTENT_URI;
+        data.put(MediaStore.MediaColumns.RELATIVE_PATH, folder + "/QaesDownloader");
         data.put(MediaStore.MediaColumns.IS_PENDING, 1);
-        Uri uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, data);
+        Uri uri = resolver.insert(collection, data);
         if (uri == null) throw new IOException("Cannot create download");
         boolean completed = false;
         try {
@@ -206,7 +209,7 @@ final class Downloader {
             File output = new File(temp, "result." + type);
             if (result != 0 || title == null || output.length() == 0)
                 throw new UserError("No se pudo procesar la publicación. Revisa el enlace y el espacio libre.");
-            progress.show(95, "Guardando en Descargas…");
+            progress.show(95, "mp3".equals(type) ? "Guardando en Música…" : "Guardando en la Galería…");
             return publish(output, title, "mp3".equals(type));
         } finally {
             Process child = process;

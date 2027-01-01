@@ -51,10 +51,27 @@ jobs:
           python android/build.py --emulator
           sudo apt-get update -qq
           sudo apt-get install -y ffmpeg
-      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
-        with:
-          api-level: 34
-          arch: x86_64
-          target: google_apis
-          disable-animations: true
-          script: bash android/check.sh
+      - name: Prepare a disposable Android virtual device
+        timeout-minutes: 5
+        run: |
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
+          image="system-images;android-34;google_apis;x86_64"
+          "$sdk/sdkmanager" "emulator" "platform-tools" "$image"
+          echo no | "$sdk/avdmanager" create avd --name qaes --package "$image" --force
+      - name: Check UI and verify the saved Gallery and Music media
+        timeout-minutes: 7
+        run: |
+          adb start-server
+          "$ANDROID_HOME/emulator/emulator" -avd qaes -no-window -noaudio -no-boot-anim \
+            -no-snapshot -gpu swiftshader -cores 2 -memory 2048 \
+            </dev/null >"$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator=$!
+          trap 'tail -50 "$RUNNER_TEMP/emulator.log"; timeout 5 adb emu kill || true' EXIT
+          for attempt in $(seq 1 85); do
+            kill -0 "$emulator" || exit 1
+            if [[ "$(timeout 4 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then break; fi
+            sleep 2
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell wm dismiss-keyguard
+          bash android/check.sh

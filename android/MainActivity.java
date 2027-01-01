@@ -49,6 +49,9 @@ public final class MainActivity extends Activity {
         settings.setBlockNetworkLoads(true);
         settings.setJavaScriptEnabled(true);
         view.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView page, String location) {
+                if ("https://qaes.invalid/".equals(location)) prefill(getIntent());
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return true;
             }
@@ -56,6 +59,26 @@ public final class MainActivity extends Activity {
         view.addJavascriptInterface(new Controls(), "qaes");
         view.loadDataWithBaseURL("https://qaes.invalid/", asset("index.html"), "text/html", "UTF-8", null);
         // TEST_HOOK
+    }
+
+    // Never start a transfer from an incoming Intent. The user must confirm on screen.
+    private void prefill(Intent intent) {
+        if (!Intent.ACTION_VIEW.equals(intent.getAction())) return;
+        Uri uri = intent.getData();
+        if (uri == null || !"qaesdownloader".equals(uri.getScheme())
+                || !"prepare".equals(uri.getAuthority()) || uri.toString().length() > 16384) return;
+        String url = uri.getQueryParameter("url");
+        if (url == null || url.length() > 4096) return;
+        try {
+            java.net.URI source = new java.net.URI(url);
+            if (!"https".equalsIgnoreCase(source.getScheme()) || source.getHost() == null
+                    || source.getUserInfo() != null) return;
+            String kind = "mp3".equals(uri.getQueryParameter("format")) ? "mp3" : "mp4";
+            String number = uri.getQueryParameter("quality");
+            if (number == null || !number.matches("[0-9]{3,4}")) number = "";
+            view.evaluateJavascript("prefill(" + JSONObject.quote(source.toASCIIString()) + ","
+                + JSONObject.quote(kind) + "," + JSONObject.quote(number) + ")", null);
+        } catch (java.net.URISyntaxException ignored) { }
     }
 
     @Override protected void onDestroy() {
@@ -83,7 +106,8 @@ public final class MainActivity extends Activity {
             try {
                 output = current.download(url, type, quality, (n, text) ->
                     runOnUiThread(() -> update("busy", text, n)));
-                message = "Guardado en Descargas › QaesDownloader.";
+                message = "mp3".equals(type) ? "Audio guardado en Música › QaesDownloader."
+                    : "Video guardado en tu galería, álbum QaesDownloader.";
             } catch (Downloader.UserError error) {
                 message = error.getMessage();
             } catch (java.util.concurrent.CancellationException error) {
@@ -134,7 +158,7 @@ public final class MainActivity extends Activity {
                     Intent intent = new Intent(Intent.ACTION_VIEW).setDataAndType(last, getContentResolver().getType(last));
                     startActivity(intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
                 } catch (Exception ex) {
-                    Toast.makeText(MainActivity.this, "Busca el archivo en Descargas.", Toast.LENGTH_LONG).show();
+                    Toast.makeText(MainActivity.this, "Busca el video en la Galería o el audio en Música.", Toast.LENGTH_LONG).show();
                 }
             });
         }

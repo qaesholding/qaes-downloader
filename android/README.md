@@ -7,9 +7,11 @@ Android 10 o posterior, ARM64. El APK funciona en el teléfono sin computadora, 
 1. Instala el APK firmado de la publicación oficial de QAES.
 2. Pega el enlace público de una publicación individual que tengas permiso de guardar.
 3. Elige MP4 a 240p, 360p, 480p, 720p o 1080p, o MP3 a 128, 192, 256 o 320 kbps. Toca **Descargar** y deja la app abierta hasta que termine.
-4. Toca **Abrir archivo** o busca el resultado en **Descargas → QaesDownloader**.
+4. Toca **Abrir archivo** o busca el resultado en el álbum **QaesDownloader** de tu galería para MP4 o en **Música → QaesDownloader** para MP3. En el gestor de archivos las carpetas son `Movies/QaesDownloader/` y `Music/QaesDownloader/`.
 
-La app conserva la resolución original si es menor que la solicitada. No impone un límite en MB. Necesita espacio para la fuente, el archivo convertido y su copia en Descargas. Las publicaciones protegidas o con acceso restringido y algunos sitios pueden no ser compatibles. Algunos teléfonos con páginas de memoria de 16 KB pueden requerir compatibilidad adicional del fabricante.
+La app conserva la resolución original si es menor que la solicitada. No impone un límite en MB. Necesita espacio para la fuente, el archivo convertido y su copia en la Galería o Música. Las publicaciones protegidas o con acceso restringido y algunos sitios pueden no ser compatibles. Algunos teléfonos con páginas de memoria de 16 KB pueden requerir compatibilidad adicional del fabricante.
+
+La web puede abrir la app mediante `qaesdownloader://prepare?url=...&format=mp4&quality=1080` con un enlace HTTPS público codificado. La app solo rellena el formulario. Revisa la publicación y toca **Descargar** para iniciar la transferencia.
 
 ## Privacidad
 

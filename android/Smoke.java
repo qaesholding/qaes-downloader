@@ -25,6 +25,19 @@ final class Smoke {
                             Uri saved = new Downloader(context).download(
                                 "http://127.0.0.1:9484/sample.mp4", type, type.equals("mp4") ? 240 : 192,
                                 (p, text) -> Log.i("QAES_TEST", text));
+                            boolean audio = type.equals("mp3");
+                            if (!saved.getPathSegments().contains(audio ? "audio" : "video"))
+                                throw new AssertionError("Wrong MediaStore collection: " + saved);
+                            String[] cols = {"relative_path", "is_pending", "mime_type"};
+                            try (android.database.Cursor row = context.getContentResolver().query(
+                                    saved, cols, null, null, null)) {
+                                String folder = audio ? "Music/QaesDownloader" : "Movies/QaesDownloader";
+                                if (row == null || !row.moveToFirst() || !row.getString(0).startsWith(folder)
+                                        || row.getInt(1) != 0
+                                        || !row.getString(2).equals(audio ? "audio/mpeg" : "video/mp4"))
+                                    throw new AssertionError("MediaStore item hidden or in unexpected folder");
+                                Log.i("QAES_TEST", "Published " + row.getString(2) + " in " + row.getString(0));
+                            }
                             try (InputStream in = context.getContentResolver().openInputStream(saved)) {
                                 if (in == null || in.read() < 0) throw new AssertionError("Empty file");
                             }
