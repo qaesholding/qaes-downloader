@@ -6,6 +6,8 @@ Guarda publicaciones públicas en tu equipo como video MP4 o audio MP3. Puedes p
 
 ## Descargar e instalar
 
+**[Descarga gratis desde la página de QAES](https://qaes-downloader.vercel.app/)**. La página muestra la opción para tu equipo y los pasos de instalación.
+
 | Tu equipo | Instalador | Cómo instalar |
 | --- | --- | --- |
 | Windows 10 u 11 de 64 bits | [Descargar para Windows](https://github.com/qaesholding/qaes-downloader/releases/latest/download/QaesDownloader-Windows-x64.exe) | Abre el archivo y pulsa **Instalar**. La aplicación se abrirá al terminar. |
@@ -35,6 +37,10 @@ Usa Python 3.14 en un entorno virtual e instala las dependencias con `python -m 
 - **Pruebas**. Instala `imageio-ffmpeg==0.8.2` y ejecuta `python -m unittest -v tests.test_media` y `python -m tests.window`. Se usa un clip sintético local.
 - **Instaladores**. Primero ejecuta el flujo [FFmpeg](.github/workflows/codecs.yml) en GitHub Actions. Luego indica su identificador de ejecución en el flujo [Desktop](.github/workflows/desktop.yml). Se crea y prueba cada instalador en su sistema. Los scripts locales son `build-windows.ps1` (Inno Setup 6) y `build_app.py` (macOS con dmgbuild). Consulta las versiones de las herramientas en el flujo.
 - **Licencias**. El código de QaesDownloader usa la [licencia MIT](LICENSE). Las dependencias conservan sus propias licencias. Cada paquete incluye una carpeta Licencias. El [código fuente de FFmpeg y sus bibliotecas](https://github.com/qaesholding/qaes-downloader/releases/download/v1.1.0/FFmpeg-sources.zip) incluye la receta de compilación de esta versión.
+
+## Página de descarga
+
+La carpeta [site](site/) contiene la web estática publicada en Vercel. Para verla en local, ejecuta `python -m http.server 8080 --bind 127.0.0.1 --directory site` y abre [localhost](http://127.0.0.1:8080/). Los botones apuntan a los instaladores públicos de GitHub Releases.
 
 ## English quick start
 
