@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f8f9fd" />
+    <title>QaesDownloader · Descarga gratis para Windows y Mac</title>
+    <meta
+      name="description"
+      content="Guarda videos en MP4 de 240p a 1080p y audio MP3 en Windows y Mac. Gratis, sin registro y con código abierto. Hecho por QAES."
+    />
+    <meta property="og:title" content="QaesDownloader · Descarga videos y audio gratis" />
+    <meta property="og:description" content="MP4 y MP3 para Windows y Mac. Hecho por QAES." />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://qaes-downloader.vercel.app/preview.png" />
+    <link rel="canonical" href="https://qaes-downloader.vercel.app/" />
+    <link rel="icon" href="brand.svg" type="image/svg+xml" />
+    <link rel="preload" href="jakarta.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+    <script src="main.js" defer></script>
+  </head>
+  <body>
+    <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="windows" viewBox="0 0 24 24">
+        <path d="M2 2h9.25v9.25H2zm10.75 0H22v9.25h-9.25zM2 12.75h9.25V22H2zm10.75 0H22V22h-9.25z" />
+      </symbol>
+      <symbol id="apple" viewBox="0 0 24 24">
+        <path
+          d="M17.02.9c.16 1.25-.46 2.79-1.29 3.77-.82.97-2.16 1.77-3.49 1.66-.2-1.3.49-2.83 1.28-3.7C14.4 1.64 15.86.95 17.02.9ZM20.94 8.1a4.76 4.76 0 0 0-2.58 4.22 4.79 4.79 0 0 0 3.12 4.4c-.4 1.16-.92 2.37-1.82 3.66-1.04 1.46-2.12 2.91-3.82 2.94-1.64.03-2.18-.97-4.1-.97-1.95 0-2.58.94-4.12 1-1.64.05-2.91-1.6-3.93-3.07C1.48 17.11-.2 11.33 2.12 7.85c1.13-1.62 2.96-2.52 4.86-2.51 1.53.02 2.98 1.03 3.95 1.03 1.02 0 2.84-1.27 4.8-1.14 1.01.04 3.52.35 5.21 2.87Z"
+          transform="translate(1 .15) scale(.97)"
+        />
+      </symbol>
+      <symbol id="github" viewBox="0 0 24 24">
+        <path
+          d="M12 .8a11.5 11.5 0 0 0-3.64 22.41c.58.11.79-.25.79-.55v-2.14c-3.21.69-3.9-1.36-3.9-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.78 1.18 1.78 1.18 1.03 1.77 2.71 1.26 3.37.96.1-.75.41-1.26.74-1.55-2.57-.29-5.27-1.29-5.27-5.74 0-1.27.46-2.3 1.19-3.11-.12-.3-.51-1.47.11-3.07 0 0 .97-.31 3.18 1.19a11 11 0 0 1 5.79 0c2.21-1.5 3.18-1.19 3.18-1.19.62 1.6.23 2.77.11 3.07a4.5 4.5 0 0 1 1.19 3.11c0 4.46-2.7 5.44-5.28 5.73.42.36.79 1.06.79 2.15v3.16c0 .3.21.67.8.55A11.5 11.5 0 0 0 12 .8Z"
+        />
+      </symbol>
+      <symbol id="arrow" viewBox="0 0 24 24">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+      </symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></symbol>
+      <symbol id="forward" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6" /></symbol>
+      <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" /></symbol>
+      <symbol id="copy" viewBox="0 0 24 24">
+        <rect x="9" y="9" width="12" height="13" rx="2" />
+        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+      </symbol>
+      <linearGradient id="folder" x2="0.2" y2="1">
+        <stop stop-color="#d2c3ff" />
+        <stop offset="1" stop-color="#8861ff" />
+      </linearGradient>
+      <linearGradient id="violet" x2=".45" y2="1">
+        <stop stop-color="#a687ff" />
+        <stop offset="1" stop-color="#6636ee" />
+      </linearGradient>
+      <symbol id="file-icon" viewBox="0 0 80 68">
+        <path fill="#ad91fc" d="M9 22q0-5 5-5h16l6 7h26q5 0 5 5v26H9Z" />
+        <g transform="rotate(10 44 27)">
+          <path d="M30 5h20l10 10v33H26V9q0-4 4-4Z" fill="white" stroke="#beabfa" stroke-width="1.3" />
+          <path d="M50 5v8q0 2 2 2h8" fill="#cbbcff" />
+        </g>
+        <path d="M4 33q-1-5 4-5h57q5 0 4 5l-4 24q-1 4-5 4H15q-5 0-6-4Z" fill="url(#folder)" stroke="#fff" />
+        <path
+          d="M36 36v15m-6-6 6 6 6-6"
+          fill="none"
+          stroke="white"
+          stroke-width="3"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+        <path d="M69 6q1 7 7 7-6 1-7 8-1-7-7-8 6 0 7-7Z" fill="#9168ff" />
+      </symbol>
+      <symbol id="setup-icon" viewBox="0 0 80 68">
+        <rect x="6" y="10" width="60" height="44" rx="7" fill="white" stroke="#bbabfc" stroke-width="1.4" />
+        <path d="M6 22v-6q0-6 6-6h48q6 0 6 6v6Z" fill="url(#folder)" />
+        <path d="M13 16h.2m5.3 0h.2m5.3 0h.2" stroke="white" stroke-width="2.6" stroke-linecap="round" />
+        <rect x="17" y="30" width="38" height="14" rx="5" fill="url(#violet)" />
+        <path d="M27 37h18" stroke="white" stroke-width="2.3" stroke-linecap="round" />
+        <path
+          d="m47 38 5 25 6-8 7 8 5-5-8-7 10-4Z"
+          fill="#6331e0"
+          stroke="white"
+          stroke-width="2.4"
+          stroke-linejoin="round"
+        />
+      </symbol>
+      <symbol id="mac-icon" viewBox="0 0 80 68">
+        <rect x="2" y="12" width="30" height="30" rx="9" fill="url(#violet)" />
+        <path d="m14 20 11 7-11 7Z" fill="white" />
+        <path
+          d="M38 27h15m-6-5 6 5-6 5"
+          stroke="#8055ff"
+          fill="none"
+          stroke-width="2.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+        <path d="M40 42q0-4 4-4h10l4 4h16v20H40Z" fill="#a58bfd" />
+        <path d="M37 46h40l-3 16H40Z" fill="url(#folder)" />
+        <path
+          d="M53 58l4-8 4 8m-10-3h12"
+          stroke="white"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          fill="none"
+        />
+      </symbol>
+    </svg>
+    <header>
+      <nav class="wrap" aria-label="Principal">
+        <a href="./" class="logo"
+          ><img src="brand.svg" width="42" height="42" alt="" />Qaes<span>Downloader</span></a
+        >
+        <a class="how" href="#instalar">Cómo instalar</a>
+        <a class="see" href="preview.png" id="see">Ver la app</a>
+        <a
+          class="github"
+          href="https://github.com/qaesholding/qaes-downloader"
+          aria-label="Código abierto en GitHub"
+          ><svg aria-hidden="true"><use href="#github" /></svg><span>GitHub</span></a
+        >
+      </nav>
+    </header>
+    <main class="wrap">
+      <section class="hero" aria-labelledby="title">
+        <img class="social" src="social.svg" width="440" height="360" alt="" />
+        <div class="pitch">
+          <h1 id="title">Descarga videos<br /><span>y audio gratis</span></h1>
+          <p>Guarda videos de TikTok, Instagram, Facebook, YouTube y más en MP4 hasta 1080p o en MP3.</p>
+          <div class="actions">
+            <a
+              id="win"
+              class="cta"
+              href="https://github.com/qaesholding/qaes-downloader/releases/latest/download/QaesDownloader-Windows-x64.exe"
+              data-os="windows"
+            >
+              <svg aria-hidden="true"><use href="#windows" /></svg
+              ><span><span class="verb">Descargar para </span>Windows</span
+              ><svg class="line" aria-hidden="true"><use href="#arrow" /></svg>
+            </a>
+            <a id="mac" class="cta" href="#mac-options" aria-haspopup="dialog">
+              <svg aria-hidden="true"><use href="#apple" /></svg
+              ><span><span class="verb">Descargar para </span>Mac</span
+              ><svg class="line" aria-hidden="true"><use href="#arrow" /></svg>
+            </a>
+          </div>
+          <div class="mobile" hidden>
+            <p>Abre esta página en una computadora con Windows o macOS.</p>
+            <button type="button" class="cta" id="copyLink">
+              <svg class="line" aria-hidden="true"><use href="#copy" /></svg><span>Copiar enlace</span>
+            </button>
+            <input id="address" aria-label="Enlace para abrir en la computadora" readonly hidden />
+          </div>
+          <small class="benefits"
+            ><svg class="line" aria-hidden="true"><use href="#check" /></svg> Sin registro <i></i> Sin
+            suscripciones <i></i> Código abierto</small
+          >
+        </div>
+      </section>
+      <section id="instalar" aria-labelledby="instalar-title">
+        <div class="guide-heading">
+          <h2 id="instalar-title">Cómo instalar</h2>
+          <div class="switch" role="group" aria-label="Instrucciones de instalación">
+            <button id="winGuide" aria-pressed="true" aria-controls="winSteps">
+              <svg aria-hidden="true"><use href="#windows" /></svg>Windows
+            </button>
+            <button id="macGuide" aria-pressed="false" aria-controls="macSteps">
+              <svg aria-hidden="true"><use href="#apple" /></svg>Mac
+            </button>
+          </div>
+        </div>
+        <p id="notice" role="status" hidden></p>
+        <ol class="steps" id="winSteps">
+          <li>
+            <svg aria-hidden="true"><use href="#file-icon" /></svg>
+            <div>
+              <h3>1. Abre el archivo</h3>
+              <p>Busca el instalador de QaesDownloader en <b>Descargas</b> y haz doble clic.</p>
+            </div>
+          </li>
+          <li>
+            <svg aria-hidden="true"><use href="#setup-icon" /></svg>
+            <div>
+              <h3>2. Pulsa Instalar</h3>
+              <p>La app se abrirá sola y tendrás un acceso directo en el escritorio.</p>
+            </div>
+          </li>
+          <li>
+            <img src="brand.svg" width="56" height="56" alt="" />
+            <div>
+              <h3>3. Pega un enlace</h3>
+              <p>Elige MP4 o MP3 y la calidad. Pulsa <b>Analizar</b> y luego <b>Descargar</b>.</p>
+            </div>
+          </li>
+        </ol>
+        <ol class="steps" id="macSteps" hidden>
+          <li>
+            <svg aria-hidden="true"><use href="#file-icon" /></svg>
+            <div>
+              <h3>1. Abre el archivo</h3>
+              <p>En <b>Descargas</b>, haz doble clic en el archivo .dmg de QaesDownloader.</p>
+            </div>
+          </li>
+          <li>
+            <svg aria-hidden="true"><use href="#mac-icon" /></svg>
+            <div>
+              <h3>2. Arrastra la app</h3>
+              <p>Mueve el icono de QaesDownloader a la carpeta <b>Aplicaciones</b>.</p>
+            </div>
+          </li>
+          <li>
+            <img src="brand.svg" width="56" height="56" alt="" />
+            <div>
+              <h3>3. Abre QaesDownloader</h3>
+              <p>
+                En <b>Aplicaciones</b>, abre la app. Pega un enlace, elige la calidad y pulsa <b>Analizar</b>.
+              </p>
+            </div>
+          </li>
+        </ol>
+        <details class="faq">
+          <summary>¿Qué hago si mi equipo muestra una advertencia?</summary>
+          <p>
+            Comprueba que el archivo venga de
+            <a href="https://github.com/qaesholding/qaes-downloader/releases/latest"
+              >la publicación oficial de QAES en GitHub</a
+            >. Si tienes dudas, cancela la instalación.
+          </p>
+          <p>
+            <b>Windows</b> puede mostrar «Editor desconocido» porque el instalador no tiene firma comercial.
+          </p>
+          <p>
+            <b>Mac</b> puede bloquear la primera apertura porque Apple no ha notarizado la app. Si verificaste
+            su procedencia y confías en ella, consulta la
+            <a href="https://support.apple.com/es-mx/guide/mac-help/mh40616/mac"
+              >guía de Apple para abrir la app</a
+            >.
+          </p>
+        </details>
+        <details class="faq">
+          <summary>¿Qué equipos y formatos son compatibles?</summary>
+          <p>
+            Windows 10 y 11 de 64 bits o macOS 13 en adelante, con procesador Intel o chip de Apple. La
+            aplicación se instala en una computadora.
+          </p>
+          <p>
+            <b>Video MP4</b> en 240p, 360p, 480p, 720p, 1080p o máxima calidad disponible. Si la fuente tiene
+            menos resolución, se conserva la original.
+          </p>
+          <p><b>Audio MP3</b> a 128, 192, 256 o 320 kbps. Todas las calidades son gratuitas.</p>
+          <p>
+            La disponibilidad depende de cada sitio y publicación. Guarda solo contenido público que tengas
+            permiso de descargar.
+          </p>
+        </details>
+        <details class="faq">
+          <summary>¿Dónde se guardan mis archivos?</summary>
+          <p>
+            Los archivos y el historial se guardan en tu equipo. Usa <b>Abrir carpeta</b> para encontrarlos o
+            <b>Cambiar carpeta</b> para elegir otro destino. La página solo sirve para descargar la app.
+          </p>
+        </details>
+      </section>
+      <noscript>
+        <section id="mac-options">
+          <h2>Descargar para Mac</h2>
+          <p>En el menú Apple, abre Acerca de esta Mac. Elige el instalador según tu equipo.</p>
+          <a
+            href="https://github.com/qaesholding/qaes-downloader/releases/latest/download/QaesDownloader-Mac-arm64.dmg"
+            >Chip de Apple</a
+          >
+          ·
+          <a
+            href="https://github.com/qaesholding/qaes-downloader/releases/latest/download/QaesDownloader-Mac-x64.dmg"
+            >Procesador Intel</a
+          >
+          <p>Abre el archivo .dmg y arrastra QaesDownloader a Aplicaciones.</p>
+        </section>
+      </noscript>
+    </main>
+    <footer class="wrap">
+      <span>Hecho por <img src="qaes.png" alt="QAES" /></span>
+      <a href="https://github.com/qaesholding/qaes-downloader/releases/latest">Versión 1.1.0</a>
+    </footer>
+    <dialog id="picker" aria-labelledby="pickerTitle">
+      <form method="dialog">
+        <button class="close" aria-label="Cerrar">
+          <svg class="line" aria-hidden="true"><use href="#close" /></svg>
+        </button>
+      </form>
+      <h2 id="pickerTitle">¿Qué Mac tienes?</h2>
+      <p>
+        Abre el menú <svg aria-label="Apple"><use href="#apple" /></svg> de la esquina superior izquierda y
+        elige <b>Acerca de esta Mac</b>. Busca «Chip» o «Procesador».
+      </p>
+      <a
+        data-os="mac"
+        id="arm"
+        href="https://github.com/qaesholding/qaes-downloader/releases/latest/download/QaesDownloader-Mac-arm64.dmg"
+      >
+        <span><b>Chip de Apple</b><small>Si dice Apple M1, M2, M3 o posterior</small></span>
+        <svg class="line" aria-label="Descargar"><use href="#arrow" /></svg>
+      </a>
+      <a
+        data-os="mac"
+        id="intel"
+        href="https://github.com/qaesholding/qaes-downloader/releases/latest/download/QaesDownloader-Mac-x64.dmg"
+      >
+        <span><b>Procesador Intel</b><small>Si el nombre del procesador incluye Intel</small></span>
+        <svg class="line" aria-label="Descargar"><use href="#arrow" /></svg>
+      </a>
+      <p class="caption">Ambas versiones requieren macOS 13 o posterior.</p>
+    </dialog>
+    <dialog id="preview" aria-label="Vista previa de QaesDownloader">
+      <form method="dialog">
+        <button class="close" aria-label="Cerrar">
+          <svg class="line" aria-hidden="true"><use href="#close" /></svg>
+        </button>
+      </form>
+      <img
+        src="preview.png"
+        loading="lazy"
+        alt="Ventana de la app con el campo para pegar enlaces, selección de MP4 y MP3, calidad y descargas recientes."
+      />
+    </dialog>
+  </body>
+</html>

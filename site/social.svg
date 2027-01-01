@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="440" height="360" viewBox="0 0 440 360" fill="none">
+<defs>
+ <linearGradient id="ink" x1=".25" x2=".64" y2="1"><stop stop-color="#464358"/><stop offset=".3" stop-color="#272339"/><stop offset="1" stop-color="#0a0815"/></linearGradient>
+ <linearGradient id="edge"><stop stop-color="#3c345b"/><stop offset=".05" stop-color="#675d83"/><stop offset=".3" stop-color="#160e30"/><stop offset=".82" stop-color="#211a36"/><stop offset="1" stop-color="#524568"/></linearGradient>
+ <linearGradient id="ig" x1=".15" x2=".85" y2="1"><stop stop-color="#6943ff"/><stop offset=".32" stop-color="#ca26d4"/><stop offset=".61" stop-color="#fa1b73"/><stop offset="1" stop-color="#ff5b38"/></linearGradient>
+ <radialGradient id="sun" cx=".15" cy="1.1" r=".88"><stop stop-color="#fff490"/><stop offset=".31" stop-color="#ffc442"/><stop offset=".65" stop-color="#ff6830" stop-opacity=".95"/><stop offset="1" stop-color="#fc2659" stop-opacity="0"/></radialGradient>
+ <linearGradient id="igEdge"><stop stop-color="#e33a95"/><stop offset=".14" stop-color="#ffc234"/><stop offset=".56" stop-color="#e93529"/><stop offset=".93" stop-color="#ac176f"/><stop offset="1" stop-color="#ff89b6"/></linearGradient>
+ <linearGradient id="fb" x1=".2" x2=".75" y2="1"><stop stop-color="#5bb5ff"/><stop offset=".28" stop-color="#248dff"/><stop offset="1" stop-color="#034ae8"/></linearGradient>
+ <linearGradient id="fbEdge"><stop stop-color="#1878ff"/><stop offset=".08" stop-color="#6f9cff"/><stop offset=".37" stop-color="#1351ce"/><stop offset=".79" stop-color="#003bc5"/><stop offset="1" stop-color="#2c66fe"/></linearGradient>
+ <linearGradient id="shine" x2=".25" y2="1"><stop stop-color="#fff" stop-opacity=".7"/><stop offset=".38" stop-color="#fff" stop-opacity=".1"/><stop offset=".75" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".26"/></linearGradient>
+ <radialGradient id="orb" cx=".3" cy=".2" r=".82"><stop stop-color="#fff"/><stop offset=".35" stop-color="#c4acff"/><stop offset=".85" stop-color="#8055f7"/><stop offset="1" stop-color="#af8cff"/></radialGradient>
+ <filter id="shadow" x="-70%" y="-70%" width="260%" height="280%" color-interpolation-filters="sRGB">
+  <feDropShadow dx="2" dy="17" stdDeviation="13" flood-color="#4924a3" flood-opacity=".26"/>
+  <feDropShadow dx="1" dy="4" stdDeviation="3" flood-color="#38186b" flood-opacity=".15"/>
+ </filter>
+ <path id="star" d="M0-14Q2-2 13 0Q2 2 0 14Q-2 2-13 0Q-2-2 0-14"/>
+ <path id="note" d="M55 18h15c1 12 8 20 21 21v15a37 37 0 0 1-21-7v30a26 26 0 1 1-31-26v16a11 11 0 1 0 16 10z"/>
+</defs>
+<g stroke="white" stroke-width="1.5">
+ <ellipse cx="215" cy="180" rx="215" ry="85" transform="rotate(-30 215 180)" opacity=".76"/>
+ <ellipse cx="215" cy="180" rx="181" ry="129" transform="rotate(32 215 180)" opacity=".55" stroke-dasharray="4 6"/>
+ <circle cx="211" cy="181" r="167" opacity=".3"/>
+</g>
+<g fill="#fff"><use xlink:href="#star" transform="translate(82 75) scale(.88)"/><use xlink:href="#star" transform="translate(346 229) scale(1.15)"/><use xlink:href="#star" transform="translate(148 293) scale(.68)"/></g>
+<g fill="#9168ff"><use xlink:href="#star" transform="translate(177 51) scale(.56)"/><use xlink:href="#star" transform="translate(91 250) scale(.81)"/><use xlink:href="#star" transform="translate(359 92) scale(.64)"/></g>
+<circle cx="56" cy="194" r="7" fill="url(#orb)"/><circle cx="339" cy="174" r="9" fill="url(#orb)"/><circle cx="196" cy="310" r="4.8" fill="url(#orb)"/>
+<g transform="translate(224 37) rotate(14 56 56) scale(.92)" filter="url(#shadow)">
+ <rect y="4" x="1" width="112" height="114" rx="32" fill="url(#igEdge)"/>
+ <rect width="112" height="112" rx="32" fill="url(#ig)"/><rect width="112" height="112" rx="32" fill="url(#sun)"/>
+ <rect x="1.4" y="1.4" width="109.2" height="109.2" rx="31" stroke="url(#shine)" stroke-width="2.8"/>
+ <g stroke="#fff" stroke-width="7.3"><rect x="21" y="21" width="70" height="70" rx="21"/><circle cx="56" cy="56" r="17.5"/></g><circle cx="78" cy="34.5" r="4.9" fill="#fff"/>
+</g>
+<g transform="translate(95 93) rotate(-13 64 64) scale(1.14)" filter="url(#shadow)">
+ <rect x="-2" y="5" width="113" height="114" rx="31" fill="url(#edge)"/>
+ <rect width="112" height="112" rx="31" fill="url(#ink)"/>
+ <rect x="1.2" y="1.2" width="109.6" height="109.6" rx="30" stroke="url(#shine)" stroke-width="2.4" opacity=".6"/>
+ <g transform="translate(5 1) scale(.88)"><use xlink:href="#note" fill="#00f6ef" x="-3.6" y="-3"/><use xlink:href="#note" fill="#ff154f" x="3.6" y="3"/><use xlink:href="#note" fill="white"/></g>
+</g>
+<g transform="translate(230 188) rotate(10 45 45) scale(.82)" filter="url(#shadow)">
+ <rect x="1" y="5" width="112" height="114" rx="31" fill="url(#fbEdge)"/>
+ <rect width="112" height="112" rx="31" fill="url(#fb)"/>
+ <path d="M47 112V70H32V52h15V41c0-20 11-29 29-29 6 0 11 1 14 2v17H81c-10 0-12 5-12 12v9h20l-3 18H69v42z" fill="#fff"/>
+ <rect x="1.5" y="1.5" width="109" height="109" rx="30" stroke="url(#shine)" stroke-width="3"/>
+</g>
+</svg>
