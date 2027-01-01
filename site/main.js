@@ -4,7 +4,7 @@ const byId = (id) => document.getElementById(id)
 const { ios } = window.qaesInstall
 const mobile = window.qaesInstall.mobile && !new URLSearchParams(location.search).has('escritorio')
 const platform = navigator.userAgentData?.platform || navigator.platform || ''
-const apple = !mobile && /Mac/i.test(platform)
+const apple = !window.qaesInstall.mobile && /Mac/i.test(platform)
 const picker = byId('picker')
 const preview = byId('preview')
 const notice = byId('notice')
@@ -66,6 +66,9 @@ if (mobile) {
   byId('mobileLink').hidden = true
   byId('desktopIntro').hidden = true
   byId('phoneIntro').hidden = false
+  if (window.qaesEndpoint)
+    byId('phoneIntro').textContent =
+      'Descarga publicaciones compatibles en MP4 o MP3 desde el navegador. Instalar la app es opcional.'
   if (/Android/i.test(navigator.userAgent)) {
     byId('androidApp').hidden = false
     byId('phoneIntro').textContent =
@@ -94,7 +97,7 @@ if (mobile) {
   byId('androidGuide').onclick = () => mobileGuide(false)
   const button = byId('copyLink')
   button.onclick = async () => {
-    const url = location.origin + '/'
+    const url = location.origin + '/?escritorio'
     try {
       await navigator.clipboard.writeText(url)
       button.querySelector('span').textContent = 'Enlace copiado'

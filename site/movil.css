@@ -30,7 +30,7 @@ nav #installMobile {
   order: 0;
 }
 .hero {
-  padding: 28px 24px;
+  padding: clamp(17px, 5vw, 26px);
   display: block;
   text-align: left;
   background: linear-gradient(125deg, #f0ecff 5%, #e1d8ff);
@@ -46,7 +46,7 @@ h1 {
   margin-top: 10px;
 }
 #mediaForm {
-  margin-top: 21px;
+  margin-top: 16px;
 }
 .field {
   display: flex;
@@ -57,10 +57,14 @@ h1 {
   gap: 6px;
   align-items: center;
 }
+.field > svg {
+  color: var(--text);
+  margin-inline: 6px 1px;
+}
 .field input {
   border: none;
   min-width: 0;
-  padding-left: 7px;
+  padding-left: 1px;
   font: inherit;
   flex: 1;
   height: 39px;
@@ -190,7 +194,7 @@ h2 {
 }
 @media (max-width: 360px) {
   .hero {
-    padding: 24px 16px;
+    padding: 16px;
   }
   nav #installMobile {
     padding: 0 10px;
@@ -220,7 +224,7 @@ h2 {
   background: #ffffffa8;
   border: 1px solid white;
   border-radius: 11px;
-  height: 46px;
+  height: 52px;
   font-size: 14px;
   font-weight: 700;
   color: var(--text);
@@ -231,8 +235,17 @@ h2 {
 }
 .formats button {
   flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
   height: 100%;
   border-radius: 8px;
+}
+.formats svg {
+  width: 17px;
+  height: 17px;
 }
 .formats button[aria-pressed='true'] {
   background: white;
@@ -246,14 +259,14 @@ h2 {
   color: var(--ink);
   font-family: inherit;
 }
-#submit[hidden] + #cancel {
+#mediaForm #cancel {
   background: white;
   min-height: 45px;
   margin-top: 12px;
 }
 #bookmark {
   display: block;
-  margin: 12px auto 0;
+  margin: 0;
   padding: 4px;
   font-size: 13px;
   color: #4d2abd;
@@ -305,10 +318,212 @@ h2 {
 }
 @media (max-width: 365px) {
   .choices select {
-    font-size: 13px;
+    font-size: 14px;
     padding: 0 4px;
   }
   .formats button {
     padding: 0 4px;
+  }
+}
+.hero {
+  margin-top: 18px;
+}
+.hero .intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: clamp(92px, 25vw, 148px);
+  position: relative;
+}
+.intro h1 {
+  font-size: clamp(28px, 8.35vw, 47px);
+  line-height: 1.1;
+}
+.intro span {
+  display: block;
+}
+.intro img {
+  width: 48%;
+  height: auto;
+  position: absolute;
+  right: -2%;
+  pointer-events: none;
+}
+#instructions {
+  margin-top: 12px;
+}
+.hero .service {
+  font-size: 12px;
+}
+.hero #message {
+  line-height: 1.6;
+}
+#mediaForm .field:focus-within {
+  box-shadow: 0 0 0 3px #9164ff50;
+}
+#mediaForm input {
+  outline: none;
+}
+#clearLink {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-content: center;
+}
+#progress {
+  width: 100%;
+  height: 10px;
+  border: 0;
+  accent-color: var(--accent);
+  margin-top: 18px;
+}
+.extras {
+  display: flex;
+  justify-content: space-around;
+  gap: 4px;
+  margin-top: 6px;
+  margin-bottom: -9px;
+}
+#bookmark,
+#openAndroid,
+#again {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: #5027cc;
+}
+#ready {
+  background: white;
+  border-radius: 18px;
+  padding: 15px;
+  margin-top: 13px;
+  text-align: center;
+}
+#ready p {
+  margin: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+#ready #fileHelp {
+  margin-top: 12px;
+}
+#ready .next-actions {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+#ready .support {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  color: #59448e;
+  font-weight: 700;
+  font-size: 13px;
+}
+#ready .support svg {
+  width: 16px;
+  height: 16px;
+}
+#ready .support:hover {
+  text-decoration: underline;
+}
+#photos,
+#fileSave {
+  background: var(--button);
+  color: white;
+  width: 100%;
+  margin-top: 12px;
+  min-height: 50px;
+  box-shadow: 0 4px 10px #6331db2b;
+}
+#photos:disabled {
+  opacity: 0.7;
+}
+#fileSave.secondary {
+  background: var(--hover);
+  color: #4d2abd;
+  box-shadow: none;
+}
+#camera {
+  width: 100%;
+  border-radius: 14px;
+  display: block;
+  margin: 12px 0;
+  background: var(--ink);
+  max-height: 280px;
+}
+#scan {
+  background: var(--hover);
+  width: 100%;
+}
+#wifiGuide label {
+  display: block;
+  margin: 15px 0 8px;
+  font-weight: 700;
+  font-size: 14px;
+}
+#wifiGuide .field {
+  border: 1px solid var(--line);
+  padding-left: 14px;
+}
+#wifiGuide .field input {
+  width: 0;
+  flex: 1;
+}
+#wifiGuide p {
+  font-size: 13px;
+  margin-block: 12px 16px;
+}
+#devices {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  margin: 20px auto 0;
+  font-weight: 650;
+  font-size: 13px;
+  color: var(--accent);
+}
+.donate {
+  color: #5732cf;
+  font-weight: 730;
+  font-size: 14px;
+  gap: 6px;
+  min-height: 44px;
+  padding-inline: 14px;
+}
+.donate span {
+  display: none;
+}
+footer {
+  padding: 16px 0 24px;
+}
+@media (max-width: 385px) {
+  .formats svg {
+    display: none;
+  }
+  .field > svg {
+    display: none;
+  }
+  .field input {
+    padding-left: 6px;
+  }
+  #bookmark,
+  #openAndroid {
+    font-size: 12px;
+  }
+  footer img {
+    width: 62px;
+  }
+  #photos,
+  #fileSave {
+    padding: 0 9px;
+    font-size: 14px;
   }
 }

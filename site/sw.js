@@ -1,6 +1,6 @@
 'use strict'
 
-const cacheName = 'qaes-mobile-2'
+const cacheName = 'qaes-mobile-4'
 const shell = [
   '/',
   '/movil.html',
@@ -8,6 +8,7 @@ const shell = [
   '/install.js',
   '/main.js',
   '/movil.js',
+  '/mobile-config.js',
   '/public-media.js',
   '/convert.js',
   '/style.css',

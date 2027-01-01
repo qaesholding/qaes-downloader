@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="referrer" content="no-referrer" />
     <meta name="theme-color" content="#6940ea" />
     <meta name="apple-mobile-web-app-title" content="QaesDownloader" />
     <title>QaesDownloader · Versión móvil</title>
@@ -13,6 +14,7 @@
     <link rel="stylesheet" href="install.css" />
     <link rel="stylesheet" href="movil.css" />
     <script src="install.js" defer></script>
+    <script src="mobile-config.js" defer></script>
     <script src="public-media.js" defer></script>
     <script src="movil.js" defer></script>
   </head>
@@ -41,10 +43,18 @@
     <main class="wrap">
       <p id="installStatus" role="status" hidden></p>
       <section class="hero">
-        <h1>Video <span>y audio</span></h1>
-        <p>Pega un enlace público y elige el formato y la calidad.</p>
-        <form id="mediaForm">
+        <div class="intro">
+          <img src="social.svg" width="440" height="360" alt="" />
+          <h1>Descarga <span id="kind">videos</span></h1>
+        </div>
+        <p id="instructions">Pega un enlace público y elige la calidad.</p>
+        <form id="mediaForm" novalidate>
           <div class="field">
+            <svg class="line" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.8 1.8M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.8-1.8"
+              />
+            </svg>
             <input
               type="url"
               id="link"
@@ -58,32 +68,73 @@
               required
             />
             <button type="button" id="paste">Pegar</button>
+            <button type="button" id="clearLink" aria-label="Borrar enlace" hidden>
+              <svg class="line" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+            </button>
           </div>
           <div class="choices">
             <div class="formats" role="group" aria-label="Formato">
-              <button type="button" id="mp4" aria-pressed="true">MP4</button>
-              <button type="button" id="mp3" aria-pressed="false">MP3</button>
+              <button type="button" id="mp4" aria-pressed="true">
+                <svg class="line" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M14 2H6q-2 0-2 2v16q0 2 2 2h12q2 0 2-2V8l-6-6v6h6M9 12l5 3-5 3z" /></svg
+                >MP4
+              </button>
+              <button type="button" id="mp3" aria-pressed="false">
+                <svg class="line" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M9 18V5l12-3v13M9 9l12-3" />
+                  <ellipse cx="5.5" cy="18.5" rx="3.5" ry="2.5" />
+                  <ellipse cx="17.5" cy="15.5" rx="3.5" ry="2.5" /></svg
+                >MP3
+              </button>
             </div>
             <select id="quality" aria-label="Calidad"></select>
           </div>
+          <p class="service" id="service" hidden>
+            Al descargar, el enlace se envía al servidor de QAES. El archivo estará disponible durante 10
+            minutos.
+          </p>
           <button type="submit" id="submit" class="cta">
-            <svg class="line" aria-hidden="true"><use href="#arrow" /></svg>Descargar
+            <svg class="line" aria-hidden="true"><use href="#arrow" /></svg
+            ><span id="submitText">Descargar MP4</span>
           </button>
+          <progress id="progress" aria-label="Progreso de descarga" max="100" hidden></progress>
           <button type="button" id="cancel" hidden>Cancelar</button>
         </form>
-        <button type="button" id="bookmark">Guardar enlace</button>
+        <div class="extras">
+          <button type="button" id="bookmark">Guardar enlace</button>
+          <a id="openAndroid" hidden>Abrir en la app</a>
+        </div>
         <p id="message" role="status" hidden></p>
-        <a id="fileSave" class="cta" download hidden>Guardar archivo</a>
+        <div id="ready" hidden>
+          <p id="fileName" dir="auto"></p>
+          <button type="button" id="photos" class="cta" hidden>
+            <svg class="line" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="4" />
+              <circle cx="9" cy="9" r="2" />
+              <path d="M4 18l4-4 2.5 2.5L16 11l5 5" />
+            </svg>
+            Guardar en Fotos
+          </button>
+          <a id="fileSave" class="cta" download rel="noreferrer" hidden>Descargar archivo</a>
+          <p id="fileHelp" role="status" hidden></p>
+          <div class="next-actions">
+            <button type="button" id="again">Descargar otro</button>
+            <a class="support" href="https://link.mercadopago.com.mx/casaqaesmx"
+              target="_blank" rel="noopener noreferrer"
+              aria-label="Donar a QAES en Mercado Pago, opcional y de monto libre">
+              <svg class="line" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20.5 5.5a5.5 5.5 0 0 0-7.8 0L12 6.2l-.7-.7a5.5 5.5 0 0 0-7.8 7.8l8.5 8 8.5-8a5.5 5.5 0 0 0 0-7.8Z" />
+              </svg>Donar
+            </a>
+          </div>
+        </div>
         <a id="original" target="_blank" rel="noopener noreferrer" hidden
           >Abrir archivo en el sitio de origen</a
         >
       </section>
       <aside id="networks">
-        <h2>Descarga desde redes</h2>
-        <p>
-          Para TikTok, Instagram, YouTube, Facebook y más, usa la app de Android o conecta tu celular por
-          Wi-Fi.
-        </p>
+        <h2 id="alternatives">Más opciones</h2>
+        <p id="androidHint" hidden>En la app de Android, los videos van a Galería y los audios a Música.</p>
         <a
           id="androidApp"
           class="apk"
@@ -92,21 +143,39 @@
           >Descargar app para Android</a
         >
         <details id="wifiGuide">
-          <summary>Conectar con Windows o Mac</summary>
+          <summary>Conectar con Windows o Mac por Wi-Fi</summary>
           <ol>
-            <li>Conecta ambos equipos a la misma red Wi-Fi de confianza.</li>
+            <li>Usa la misma red Wi-Fi de confianza en ambos equipos.</li>
             <li>
-              En <a href="./?escritorio">QaesDownloader 1.2 para Windows o Mac</a>, pulsa <b>Celular</b> y
+              En <a href="./?escritorio">QaesDownloader para Windows o Mac</a>, pulsa <b>Celular</b> y
               <b>Mostrar código QR</b>.
             </li>
             <li>
-              Escanea ese código con la cámara de tu celular. Pega el enlace en la página que se abre y elige
-              el formato y la calidad.
+              Escanea el QR con la cámara del celular. Copia el enlace del código y pégalo abajo para
+              conservar las opciones que elegiste.
             </li>
           </ol>
+          <button id="scan" class="apk" type="button" hidden>Escanear QR</button>
+          <video id="camera" muted playsinline hidden></video>
+          <label for="pairCode">Enlace de conexión del código QR</label>
+          <div class="field">
+            <input
+              type="text"
+              aria-label="Enlace del código QR"
+              id="pairCode"
+              inputmode="url"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              placeholder="Pega el código de tu equipo"
+              maxlength="256"
+            />
+            <button type="button" id="connect">Conectar</button>
+          </div>
+          <p id="pairStatus" role="status" hidden></p>
           <p>
-            Mantén abierta la ventana de la computadora hasta que guardes el archivo. La conexión local
-            funciona sin cifrado.
+            La conexión local no está cifrada. Usa solo el QR de tu propia computadora y mantén la app
+            abierta.
           </p>
         </details>
       </aside>
@@ -123,23 +192,42 @@
       </section>
       <details class="faq">
         <summary>¿Qué puedo descargar en el navegador?</summary>
+        <p id="compatibility"></p>
         <p>
-          Archivos directos y publicaciones públicas de Bluesky, Mastodon y PeerTube que permitan el acceso
-          desde el navegador. Elige Original para guardar MP4 o MP3 sin convertirlos.
+          Archivos directos y publicaciones públicas compatibles de Bluesky, Mastodon y PeerTube. Elige
+          <b>Original</b> para guardar MP4 o MP3 sin convertirlos.
         </p>
         <p>
-          La conversión se hace en tu celular y requiere descargar el conversor la primera vez. Mantén la app
-          abierta. La resolución se limita a la del original y el tamaño depende del espacio y la memoria
-          disponibles.
+          Estos archivos se procesan en tu celular. La primera conversión requiere descargar el conversor. La
+          calidad depende del original y el tamaño del archivo, de la memoria y el espacio disponibles.
         </p>
         <p>
-          Descarga solo contenido que puedas guardar con permiso.
+          Descarga solo contenido que tengas permiso de guardar.
           <a href="https://github.com/ffmpegwasm/ffmpeg.wasm">FFmpeg.wasm y licencias</a>.
         </p>
       </details>
+      <div id="devices">
+        <a href="./?instalar">Guía de instalación</a><a href="./?escritorio">Windows y Mac</a>
+      </div>
     </main>
     <footer class="wrap">
-      <span>Hecho por <img src="qaes.png" alt="QAES" /></span><a href="./?escritorio">Windows y Mac</a>
+      <span>Hecho por <img src="qaes.png" alt="QAES" /></span
+      ><a
+        class="github donate"
+        id="donate"
+        href="https://link.mercadopago.com.mx/casaqaesmx"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Donar el monto que elijas con Mercado Pago"
+        title="Donación opcional de monto libre"
+      >
+        <svg class="line" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M20.5 5.5a5.5 5.5 0 0 0-7.8 0L12 6.2l-.7-.7a5.5 5.5 0 0 0-7.8 7.8l8.5 8 8.5-8a5.5 5.5 0 0 0 0-7.8Z"
+          />
+        </svg>
+        Donar<span>· Monto libre</span>
+      </a>
     </footer>
   </body>
 </html>

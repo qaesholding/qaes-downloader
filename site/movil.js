@@ -16,7 +16,9 @@ function parseLink(value) {
       url.username ||
       url.password ||
       !url.hostname.includes('.') ||
-      url.href.length > 4096
+      url.href.length > 4096 ||
+      url.port ||
+      /(?:\.local|\.localhost|\.\d+)$/i.test(url.hostname)
     )
       return null
     return url
@@ -109,7 +111,6 @@ function render() {
         action('trash', 'Quitar ' + name, () => {
           links.splice(index, 1)
           persist()
-          say('message', '')
         }),
       )
       return li
@@ -124,15 +125,73 @@ $('share').onclick = async () => {
     if (err.name !== 'AbortError') say('listStatus', 'No se pudo compartir. Pulsa Copiar todos.')
   }
 }
-let selected = 'mp4'
-let tempSlot
+
+const { ios } = window.qaesInstall
+const android = /Android/i.test(navigator.userAgent)
 const choices = { mp4: [240, 360, 480, 720, 1080], mp3: [128, 192, 256, 320] }
-const previous = { mp4: 0, mp3: 0 }
+const defaults = { mp4: 1080, mp3: 192 }
+const previous = { mp4: null, mp3: null }
+let selected = 'mp4'
+let tempSlot, photoTask, expiry, photoFile
+let currentShare
+
+// Only send recognized public-post hosts to the configured service. Direct
+// files, federated sources and saved links stay in the browser.
+const cloudHosts = new Set([
+  'youtube.com',
+  'm.youtube.com',
+  'music.youtube.com',
+  'youtu.be',
+  'instagram.com',
+  'tiktok.com',
+  'vm.tiktok.com',
+  'vt.tiktok.com',
+  'facebook.com',
+  'm.facebook.com',
+  'fb.watch',
+  'twitter.com',
+  'mobile.twitter.com',
+  'x.com',
+  'reddit.com',
+  'old.reddit.com',
+  'v.redd.it',
+  'redd.it',
+  'vimeo.com',
+])
+function serviceOrigin(value) {
+  if (!value) return ''
+  try {
+    const origin = new URL(value)
+    if (
+      origin.protocol === 'https:' &&
+      !origin.username &&
+      !origin.password &&
+      origin.pathname === '/' &&
+      !origin.search &&
+      !origin.hash
+    )
+      return origin.origin
+  } catch {}
+  return ''
+}
+const endpoint = serviceOrigin(window.qaesEndpoint)
+function usesService(url) {
+  return Boolean(
+    endpoint &&
+    url &&
+    cloudHosts.has(url.hostname.replace(/^www\./, '')) &&
+    window.publicMedia.kind(url) !== 'file',
+  )
+}
 
 async function releaseTemp(slot) {
   if (slot) await slot.folder.removeEntry(slot.name).catch(() => {})
 }
+
 function resetDownload() {
+  clearTimeout(expiry)
+  photoTask?.abort()
+  photoTask = currentShare = photoFile = null
   if (fileUrl) URL.revokeObjectURL(fileUrl)
   fileUrl = null
   const old = tempSlot
@@ -142,42 +201,78 @@ function resetDownload() {
     $(id).hidden = true
     $(id).removeAttribute('href')
   }
+  $('instructions').hidden = false
+  $('ready').hidden = $('photos').hidden = true
+  $('mediaForm').hidden = $('bookmark').hidden = false
   $('networks').classList.remove('attention')
   say('message', '')
+  say('fileHelp', '')
+}
+
+function jobOptions(url) {
+  return { url: url.href, format: selected, quality: Number($('quality').value) || defaults[selected] }
+}
+
+function updateOptions(url) {
+  $('service').hidden = !usesService(url)
+  $('paste').hidden = Boolean($('link').value)
+  $('clearLink').hidden = !$('paste').hidden
+  $('openAndroid').hidden = !android || !url
+  if (android && url) {
+    $('openAndroid').href = 'qaesdownloader://prepare?' + new URLSearchParams(jobOptions(url))
+  } else $('openAndroid').removeAttribute('href')
 }
 
 function setFormat(format) {
+  if (active) return
   selected = format
   resetDownload()
+  const url = parseLink($('link').value)
+  const local = url && !usesService(url) && window.publicMedia.kind(url)
   for (const name of Object.keys(choices)) $(name).setAttribute('aria-pressed', String(name === selected))
+  $('kind').textContent = format === 'mp4' ? 'videos' : 'audio'
+  $('submitText').textContent = 'Descargar ' + format.toUpperCase()
   const suffix = format === 'mp4' ? 'p' : ' kbps'
-  $('quality').replaceChildren(
-    new Option('Original', '0'),
-    ...choices[format].map((q) => new Option(q + suffix, String(q))),
-  )
-  $('quality').value = String(previous[format])
+  $('quality').replaceChildren(...choices[format].map((q) => new Option(q + suffix, String(q))))
+  if (local) $('quality').prepend(new Option('Original', '0'))
+  $('quality').value = String(local ? (previous[format] ?? 0) : previous[format] || defaults[format])
+  updateOptions(url)
 }
+
 function update() {
-  resetDownload()
   const path = parseLink($('link').value)?.pathname || ''
-  if (/\.(mp3|m4a|wav|aac|ogg|flac)$/i.test(path)) setFormat('mp3')
+  setFormat(/\.(mp3|m4a|wav|aac|ogg|flac)$/i.test(path) ? 'mp3' : selected)
 }
+
 $('link').oninput = update
 $('mp4').onclick = () => setFormat('mp4')
 $('mp3').onclick = () => setFormat('mp3')
 $('quality').onchange = () => {
   previous[selected] = Number($('quality').value)
   resetDownload()
+  updateOptions(parseLink($('link').value))
 }
 $('paste').onclick = async () => {
   try {
-    $('link').value = (await navigator.clipboard.readText()).trim()
+    const text = (await navigator.clipboard.readText()).trim()
+    if (active) return
+    $('link').value = text
     update()
   } catch {
     $('link').focus()
     say('message', 'Mantén pulsado el campo y elige Pegar.')
   }
 }
+$('clearLink').onclick = $('again').onclick = () => {
+  if (active) return
+  $('link').value = ''
+  update()
+  $('link').focus()
+}
+$('openAndroid').onclick = () => {
+  say('message', 'Si no se abre la app, descarga la versión para Android más abajo.')
+}
+
 $('cancel').onclick = () => active?.abort()
 $('bookmark').onclick = () => {
   const url = parseLink($('link').value)
@@ -233,6 +328,7 @@ async function receive(response, signal) {
         const progress = length
           ? Math.min(100, Math.round((bytes * 100) / length)) + ' %'
           : (bytes / 1048576).toFixed(1) + ' MB'
+        if (length) $('progress').value = Math.min(100, (bytes * 100) / length)
         say('message', 'Recibiendo archivo · ' + progress)
         last = Date.now()
       }
@@ -265,6 +361,7 @@ function convert(file, format, quality, signal) {
       if (data.error) return end(Error(data.error))
       if (data.bytes)
         return end(null, new Blob([data.bytes], { type: format === 'mp4' ? 'video/mp4' : 'audio/mpeg' }))
+      $('progress').value = data.percent
       say('message', 'Convirtiendo en el celular · ' + data.percent + ' %')
     }
     worker.onerror = () => end(Error('No se pudo iniciar el conversor en este navegador.'))
@@ -272,70 +369,271 @@ function convert(file, format, quality, signal) {
   })
 }
 
-function fallback() {
+async function prepareLocal(url, task, format, quality) {
+  const resolved = await window.publicMedia.resolve(url, task.signal)
+  const response = await window.publicMedia.get(resolved, task.signal)
+  const file = await receive(response, task.signal)
+  const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer())
+  const header = String.fromCharCode(...bytes)
+  const mp4 = header.slice(4, 8) === 'ftyp' && !file.type.startsWith('audio/') && !header.endsWith('M4A ')
+  const mp3 = header.startsWith('ID3') || (bytes[0] === 255 && (bytes[1] & 230) === 226)
+  if (task.signal.aborted) throw Error('cancel')
+  let output = file
+  if (quality || !(format === 'mp4' ? mp4 : mp3)) {
+    $('progress').removeAttribute('value')
+    say('message', 'Cargando el conversor local… Mantén abierta la app.')
+    output = await convert(file, format, quality || (format === 'mp3' ? 192 : 1080), task.signal)
+  }
+  if (task.signal.aborted) throw Error('cancel')
+
+  fileUrl = URL.createObjectURL(output)
+  const size =
+    output.size < 104858 ? Math.ceil(output.size / 1024) + ' KB' : (output.size / 1048576).toFixed(1) + ' MB'
+  showFile(fileUrl, 'QaesDownloader.' + format, format, output, size)
+}
+
+function fallback(reason) {
   $('networks').classList.add('attention')
-  if (!$('androidApp').hidden) {
-    say('message', 'Abre la app de Android y pega allí el enlace para descargar esta publicación.')
-  } else {
-    say(
-      'message',
-      'Este sitio requiere la conexión por Wi-Fi con tu computadora. Copia el enlace y sigue los pasos de abajo.',
-    )
-    $('wifiGuide').open = true
+  const help = android
+    ? 'Prueba en la app de Android o conecta tu computadora.'
+    : 'También puedes conectar tu computadora por Wi-Fi.'
+  say('message', reason + ' ' + help)
+  if (!android) $('wifiGuide').open = true
+}
+
+function showFile(href, name, format, local, size) {
+  $('instructions').hidden = true
+  $('ready').hidden = false
+  $('mediaForm').hidden = $('bookmark').hidden = $('openAndroid').hidden = true
+  $('fileName').textContent = name
+  const save = $('fileSave')
+  save.href = href
+  save.download = name
+  save.textContent = 'Descargar archivo' + (size ? ' · ' + size : '')
+  save.hidden = false
+  const photos = ios && format === 'mp4' && typeof navigator.share === 'function'
+  $('photos').hidden = !photos
+  $('photos').disabled = false
+  save.classList.toggle('secondary', photos)
+  say('message', local ? 'Archivo listo.' : 'Archivo listo. Guárdalo antes de 10 minutos.')
+  say(
+    'fileHelp',
+    photos
+      ? 'Para añadirlo a Fotos, toca Guardar en Fotos y elige Guardar video en Compartir.'
+      : ios
+        ? 'Abre el archivo en Descargas y toca Compartir para guardarlo.'
+        : 'Busca el archivo en Descargas.',
+  )
+  if (photos) currentShare = { local, href }
+  if (!local) {
+    expiry = setTimeout(() => {
+      save.removeAttribute('href')
+      save.hidden = true
+      if (!photoFile) $('photos').hidden = true
+      say('message', 'El enlace caducó. Vuelve a descargar la publicación.')
+    }, 600000)
   }
 }
 
-async function prepareFile(url) {
-  if (!window.publicMedia.kind(url)) return fallback()
+// Web Share needs an explicit tap. If preparing the remote MP4 uses up the
+// gesture, keep the File locally and ask for a fresh tap before opening Photos.
+$('photos').onclick = async () => {
+  const source = currentShare
+  if (!source || photoTask) return
   const task = new AbortController()
-  const format = selected
-  const quality = Number($('quality').value)
-  const busy = (value) => {
-    for (const id of ['link', 'paste', 'mp3', 'mp4', 'quality', 'bookmark']) $(id).disabled = value
-    $('submit').hidden = value
-    $('cancel').hidden = !value
+  photoTask = task
+  $('photos').disabled = true
+  try {
+    if (!photoFile) {
+      let blob = source.local
+      if (!blob) {
+        say('fileHelp', 'Preparando el video para Fotos… También puedes descargar el archivo.')
+        const response = await fetch(source.href, {
+          mode: 'cors',
+          credentials: 'omit',
+          redirect: 'error',
+          referrerPolicy: 'no-referrer',
+          cache: 'no-store',
+          signal: task.signal,
+        })
+        if (!response.ok) throw Error('file')
+        blob = await response.blob()
+      }
+      if (task.signal.aborted || !blob.size) throw Error('file')
+      photoFile = new File([blob], 'QaesDownloader.mp4', { type: 'video/mp4' })
+      if (!source.local && !navigator.userActivation?.isActive) {
+        say('fileHelp', 'Listo. Vuelve a tocar Guardar en Fotos y elige Guardar video en Compartir.')
+        return
+      }
+    }
+    const data = { files: [photoFile] }
+    if (navigator.canShare && !navigator.canShare(data)) throw Error('share')
+    await navigator.share(data)
+    if (!task.signal.aborted) say('fileHelp', 'Si elegiste Guardar video, búscalo en Fotos.')
+  } catch (err) {
+    if (!task.signal.aborted)
+      say(
+        'fileHelp',
+        err.name === 'AbortError'
+          ? 'Puedes volver a abrir Compartir cuando quieras.'
+          : 'Usa Descargar archivo. Abre el video en Archivos y toca Compartir → Guardar video.',
+      )
+  } finally {
+    if (photoTask === task) {
+      photoTask = null
+      $('photos').disabled = false
+    }
   }
+}
+
+class ServiceError extends Error {}
+async function request(path, { job, payload, signal } = {}) {
+  const controller = new AbortController()
+  const stop = () => controller.abort()
+  const timeout = setTimeout(stop, 30000)
+  signal?.addEventListener('abort', stop, { once: true })
+  try {
+    const headers = {}
+    if (job) headers.Authorization = 'Bearer ' + job
+    if (payload) headers['Content-Type'] = 'application/json'
+    const response = await fetch(endpoint + '/api/' + path, {
+      method: path === 'status' ? 'GET' : 'POST',
+      headers,
+      body: payload ? JSON.stringify(payload) : undefined,
+      mode: 'cors',
+      redirect: 'error',
+      credentials: 'omit',
+      cache: 'no-store',
+      referrerPolicy: 'no-referrer',
+      signal: controller.signal,
+      keepalive: path === 'cancel',
+    })
+    const data = await response.json()
+    if (!response.ok || data.state === 'error') {
+      throw new ServiceError(
+        typeof data.error === 'string' && data.error
+          ? data.error.slice(0, 240)
+          : 'No se pudo preparar la publicación.',
+      )
+    }
+    return data
+  } finally {
+    clearTimeout(timeout)
+    signal?.removeEventListener('abort', stop)
+  }
+}
+
+function waitForStatus(signal) {
+  return new Promise((resolve, reject) => {
+    const stop = () => {
+      clearTimeout(timer)
+      reject(Error('cancel'))
+    }
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', stop)
+      resolve()
+    }, 1200)
+    signal.addEventListener('abort', stop, { once: true })
+  })
+}
+
+async function prepareRemote(url, task) {
+  const payload = jobOptions(url)
+  const { signal } = task
+  // If a tap cancels before the server issues its id, restore the form immediately
+  // and cancel that job as soon as its response arrives.
+  const created = request('download', { payload }).then(({ job }) => {
+    if (typeof job !== 'string' || !/^[\w-]{1,256}$/.test(job)) throw Error('job')
+    return job
+  })
+  let abortPending
+  const stopped = new Promise((resolve) => {
+    abortPending = () => resolve(null)
+    signal.addEventListener('abort', abortPending, { once: true })
+  })
+  const job = await Promise.race([created, stopped]).finally(() =>
+    signal.removeEventListener('abort', abortPending),
+  )
+  if (signal.aborted) {
+    created.then((key) => request('cancel', { job: key })).catch(() => {})
+    throw Error('cancel')
+  }
+  const cancel = () => request('cancel', { job }).catch(() => {})
+  signal.addEventListener('abort', cancel, { once: true })
+  try {
+    while (!signal.aborted) {
+      const data = await request('status', { job, signal })
+      if (signal.aborted) return
+      if (data.state === 'ready') {
+        if (
+          typeof data.file !== 'string' ||
+          !/^\/file\/[\w-]{32,}\.(mp3|mp4)$/.test(data.file) ||
+          !data.file.endsWith('.' + payload.format)
+        )
+          throw Error('file')
+        const name =
+          typeof data.name === 'string' && data.name.endsWith('.' + payload.format)
+            ? data.name.replace(/[/\\\u0000-\u001f\u007f]/g, '_')
+            : 'QaesDownloader.' + payload.format
+        showFile(endpoint + data.file, name, payload.format)
+        return
+      }
+      if (data.state !== 'running') throw Error('status')
+      const percent = Math.max(0, Math.min(100, Math.round(Number(data.progress) || 0)))
+      $('progress').value = percent
+      say(
+        'message',
+        percent
+          ? 'Preparando ' + payload.format.toUpperCase() + ' · ' + percent + ' %'
+          : 'Buscando la publicación…',
+      )
+      await waitForStatus(signal)
+    }
+  } catch (err) {
+    if (!signal.aborted && !(err instanceof ServiceError)) cancel()
+    throw err
+  } finally {
+    signal.removeEventListener('abort', cancel)
+  }
+}
+
+function busy(value) {
+  for (const id of ['link', 'clearLink', 'paste', 'mp3', 'mp4', 'quality', 'bookmark']) $(id).disabled = value
+  $('submit').hidden = value
+  $('progress').removeAttribute('value')
+  $('progress').hidden = $('cancel').hidden = !value
+  $('openAndroid').hidden = value || !android || !$('ready').hidden || !parseLink($('link').value)
+}
+
+async function prepareFile(url) {
+  const remote = usesService(url)
+  const local = window.publicMedia.kind(url)
+  if (!remote && !local) return fallback('Esta publicación no se puede preparar aquí.')
+  const task = new AbortController()
   active = task
   busy(true)
   say('message', 'Buscando el archivo…')
   try {
-    const resolved = await window.publicMedia.resolve(url, task.signal)
-    const response = await window.publicMedia.get(resolved, task.signal)
-    const file = await receive(response, task.signal)
-    const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer())
-    const header = String.fromCharCode(...bytes)
-    const mp4 = header.slice(4, 8) === 'ftyp' && !file.type.startsWith('audio/') && !header.endsWith('M4A ')
-    const mp3 = header.startsWith('ID3') || (bytes[0] === 255 && (bytes[1] & 230) === 226)
-    if (task.signal.aborted) throw Error('cancel')
-    let output = file
-    if (quality || !(format === 'mp4' ? mp4 : mp3)) {
-      say('message', 'Cargando el conversor local… Mantén abierta la app.')
-      output = await convert(file, format, quality || (format === 'mp3' ? 192 : 1080), task.signal)
-    }
-    if (task.signal.aborted) throw Error('cancel')
-    fileUrl = URL.createObjectURL(output)
-    $('fileSave').href = fileUrl
-    $('fileSave').download = 'QaesDownloader.' + format
-    const size =
-      output.size < 104858
-        ? Math.ceil(output.size / 1024) + ' KB'
-        : (output.size / 1048576).toFixed(1) + ' MB'
-    $('fileSave').textContent = 'Guardar ' + format.toUpperCase() + ' · ' + size
-    $('fileSave').hidden = false
-    say('message', 'Archivo listo. Si se abre el reproductor, usa Compartir para guardarlo.')
+    if (remote) await prepareRemote(url, task)
+    else await prepareLocal(url, task, selected, Number($('quality').value))
   } catch (err) {
     const aborted = task.signal.aborted
     task.abort()
     resetDownload()
     if (aborted) return say('message', 'Descarga cancelada.')
+    if (remote)
+      return fallback(
+        err instanceof ServiceError ? err.message : 'No se pudo conectar con el servicio de descarga.',
+      )
     if (err.name === 'QuotaExceededError')
-      return say('message', 'Libera espacio de almacenamiento e inténtalo de nuevo.')
-    if (window.publicMedia.kind(url) !== 'file') return fallback()
+      return say('message', 'Libera espacio en el celular y vuelve a intentarlo.')
+    if (local !== 'file')
+      return fallback('El sitio no permite descargar esta publicación desde el navegador.')
     say(
       'message',
       /^No se pudo|^El navegador/.test(err.message)
         ? err.message
-        : 'El sitio no permite preparar este archivo desde el navegador. Prueba en la app o abre el original.',
+        : 'El navegador no pudo preparar el archivo. Puedes abrir el original.',
     )
     $('original').href = url.href
     $('original').hidden = false
@@ -345,16 +643,113 @@ async function prepareFile(url) {
   }
 }
 
-$('androidApp').hidden = !/Android/i.test(navigator.userAgent)
-$('mediaForm').onsubmit = async (event) => {
+$('mediaForm').onsubmit = (event) => {
   event.preventDefault()
   if (active) return
   resetDownload()
   const url = parseLink($('link').value)
   if (!url) return say('message', 'Pega un enlace público que empiece por https://')
-  await prepareFile(url)
+  $('link').blur()
+  prepareFile(url)
 }
+
+// The desktop's short-lived secret stays in the fragment of the private URL.
+// Never send it to an API, append it to this site's URL, or save it locally.
+function pairingTarget(code) {
+  try {
+    const raw = code.trim()
+    if (!/^http:\/\/[\d.]+:\d{1,5}\/#[\w-]{32,128}$/.test(raw)) return null
+    const url = new URL(raw)
+    if (
+      url.href !== raw ||
+      !url.port ||
+      Number(url.port) < 1024 ||
+      !/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(url.hostname)
+    )
+      return null
+    return url
+  } catch {
+    return null
+  }
+}
+
+function connect() {
+  const target = pairingTarget($('pairCode').value)
+  if (!target) return say('pairStatus', 'Copia el enlace completo del código QR que muestra QaesDownloader.')
+  const url = parseLink($('link').value)
+  if ($('link').value && !url)
+    return say('pairStatus', 'Revisa el enlace de la publicación o borra el campo de arriba.')
+  if (url) target.hash += '?' + new URLSearchParams(jobOptions(url))
+  $('pairCode').value = ''
+  stopScan()
+  location.assign(target.href)
+}
+$('connect').onclick = connect
+
+let scanning = null
+function stopScan() {
+  scanning = null
+  $('camera')
+    .srcObject?.getTracks()
+    .forEach((track) => track.stop())
+  $('camera').srcObject = null
+  $('camera').hidden = true
+  $('scan').textContent = 'Escanear QR'
+}
+$('wifiGuide').ontoggle = () => {
+  if (!$('wifiGuide').open) {
+    stopScan()
+    $('pairCode').value = ''
+    say('pairStatus', '')
+  }
+}
+
+$('scan').hidden = !(window.BarcodeDetector && navigator.mediaDevices?.getUserMedia)
+$('scan').onclick = async () => {
+  if (scanning) return stopScan()
+  const scan = {}
+  scanning = scan
+  $('scan').textContent = 'Cerrar cámara'
+  say('pairStatus', '')
+  try {
+    const detector = new BarcodeDetector({ formats: ['qr_code'] })
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' } },
+    })
+    if (scanning !== scan) return stream.getTracks().forEach((track) => track.stop())
+    const video = $('camera')
+    video.srcObject = stream
+    video.hidden = false
+    await video.play()
+    while (scanning === scan && video.srcObject === stream) {
+      const codes = await detector.detect(video)
+      if (scanning !== scan || video.srcObject !== stream) break
+      const code = codes.find((item) => pairingTarget(item.rawValue))
+      if (code) {
+        $('pairCode').value = code.rawValue
+        say('pairStatus', 'Código leído. Pulsa Conectar si es el QR de tu equipo.')
+        break
+      }
+      await new Promise((resolve) => setTimeout(resolve, 250))
+    }
+  } catch {
+    if (scanning === scan)
+      say('pairStatus', 'Usa la cámara del celular para copiar el enlace del QR y pégalo en el campo.')
+  } finally {
+    if (scanning === scan) stopScan()
+  }
+}
+
+$('androidApp').hidden = $('androidHint').hidden = !android
+$('compatibility').textContent = endpoint
+  ? 'Prueba con un enlace público de YouTube, TikTok, Instagram, Facebook, X, Reddit o Vimeo. El acceso depende de cada publicación. El servicio de QAES procesa el enlace y conserva el archivo 10 minutos.'
+  : 'Para YouTube, TikTok, Instagram y otras redes, usa la app de Android o conecta tu computadora por Wi-Fi.'
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) stopScan()
+})
 window.addEventListener('pagehide', (event) => {
+  stopScan()
+  $('pairCode').value = ''
   if (!event.persisted) {
     active?.abort()
     resetDownload()

@@ -23,9 +23,19 @@ Los paquetes de escritorio incluyen el motor de descarga, FFmpeg y Deno. Windows
 
 ## Descargar desde el celular
 
+### En Safari o Chrome, sin instalar
+
+1. Abre [QaesDownloader en tu celular](https://qaes-downloader.vercel.app/movil.html), pega el enlace de una publicación y elige MP4 o MP3 y la calidad.
+2. Pulsa **Descargar**. Para un MP4 en iPhone o iPad, toca **Guardar en Fotos** y elige **Guardar video** en el menú Compartir. Safari puede pedirte un segundo toque para abrir el menú. Si el navegador no admite compartir ese archivo, usa **Descargar archivo**. Los MP3 se guardan como archivos de audio.
+3. También puedes guardar hasta 12 enlaces en este navegador. **Guardar enlace** conserva la dirección en tu dispositivo y no inicia la descarga.
+
+Los archivos directos y las publicaciones públicas de Bluesky, Mastodon y PeerTube se procesan localmente cuando su servidor admite la conexión. Para un archivo compatible sin conversión, selecciona **Original**. Al convertir se carga [FFmpeg.wasm](https://github.com/ffmpegwasm/ffmpeg.wasm) desde jsDelivr o unpkg y se comprueba la integridad de la versión 0.12.10 de @ffmpeg/core. Necesitas espacio y memoria suficientes.
+
+Cuando aparece el aviso del servidor de QAES, **Descargar** envía el enlace, formato y calidad al [servicio de conversión](cloud/README.md). Solo procesa publicaciones individuales de las redes admitidas, entre ellas YouTube, TikTok, Instagram, Facebook, X, Reddit y Vimeo. No compartas el enlace temporal al resultado. Dura 10 minutos y cualquiera que lo tenga puede obtener el archivo. Los límites de uso del servidor y las restricciones de cada plataforma pueden impedir la descarga. La aplicación para Android y el modo Wi-Fi funcionan independientemente del servidor.
+
 ### Android sin computadora
 
-Abre el APK oficial, pulsa **Pegar** y elige MP4 en 240p, 360p, 480p, 720p o 1080p, o MP3 en 128, 192, 256 o 320 kbps. Toca **Descargar** y deja la app abierta. El archivo queda en **Descargas → QaesDownloader**. [Más información sobre Android y sus licencias](android/README.md).
+Abre el APK oficial, pulsa **Pegar** y elige MP4 en 240p, 360p, 480p, 720p o 1080p, o MP3 en 128, 192, 256 o 320 kbps. Toca **Descargar** y deja la app abierta. Los MP4 quedan en el álbum **QaesDownloader** de la galería y los MP3 en **Música → QaesDownloader**. [Más información sobre Android y sus licencias](android/README.md).
 
 El APK está firmado con la clave de QAES. La huella SHA-256 del certificado es `b67d409a762cba30af8829d8a21d131c81027f03a68dbd6366c0ac2d3f0615bf`.
 
@@ -40,14 +50,6 @@ Con la versión 1.2 de Windows o Mac puedes usar el motor de escritorio desde el
 
 El servidor solo se activa si lo solicitas. Usa una dirección local, un código temporal y HTTP sin cifrado. No lo actives en redes públicas ni compartas el código. Cerrar la ventana de emparejamiento cancela la sesión y retira los archivos temporales. Se admite un trabajo a la vez. No hay un tope fijo de tamaño. Se necesita espacio en ambos equipos.
 
-### En el navegador
-
-Abre la [versión móvil](https://qaes-downloader.vercel.app/movil.html) en Safari o Chrome. Puedes instalarla en la pantalla de inicio o usarla en el navegador.
-
-- Procesa enlaces HTTPS de archivos directos y publicaciones de Bluesky, Mastodon y PeerTube con acceso público compatible con el navegador. La disponibilidad varía según el servidor. Para otros sitios utiliza Android o el modo Wi-Fi.
-- La conversión se hace localmente. Cuando la solicitas, se carga [FFmpeg.wasm](https://github.com/ffmpegwasm/ffmpeg.wasm) mediante jsDelivr o unpkg y se comprueba la integridad de la versión 0.12.10 de @ffmpeg/core. Para un archivo compatible sin conversión usa **Original**.
-- El navegador puede conservar hasta 12 enlaces si pulsas **Guardar enlace**. Se guardan en tu dispositivo. No se envían a un servicio de conversión. Las descargas contactan con la plataforma de origen y pueden necesitar memoria y espacio temporal. El navegador y el sistema operativo tienen sus propios límites.
-
 ## Tu primera descarga en Windows o Mac
 
 1. Copia el enlace de una publicación que tengas permiso de guardar.
@@ -57,6 +59,10 @@ Abre la [versión móvil](https://qaes-downloader.vercel.app/movil.html) en Safa
 En MP4 puedes elegir 240p, 360p, 480p, 720p, 1080p o máxima calidad. Si el original tiene menos resolución, se conserva la disponible. En MP3 puedes elegir 128, 192, 256 o 320 kbps. Todas las opciones son gratuitas.
 
 La compatibilidad depende de [los sitios admitidos por yt-dlp](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md) y de las condiciones de cada publicación. No todas las publicaciones se pueden descargar. La app procesa los enlaces en tu equipo y guarda el historial en tu perfil local.
+
+## Donar a QAES
+
+[Haz una donación de monto libre con Mercado Pago](https://link.mercadopago.com.mx/casaqaesmx) si quieres apoyar el proyecto. Todas las funciones son gratuitas.
 
 ## Desarrollo
 

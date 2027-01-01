@@ -11,7 +11,8 @@
   const status = document.getElementById('installStatus')
   window.qaesInstall = { mobile, ios }
 
-  if (standalone && !appPage && !location.search) {
+  const params = new URLSearchParams(location.search)
+  if ((mobile || standalone) && !appPage && !params.has('escritorio') && !params.has('instalar')) {
     location.replace('./movil.html')
     return
   }
@@ -38,7 +39,7 @@
     <div id="qrPanel" hidden>
       <p>Escanea el código con la cámara de tu celular y abre el enlace.</p>
       <img src="mobile-qr.svg" width="184" height="184" alt="Código QR de la página de instalación">
-      <p>En tu celular, toca <b>Instala desde la web aquí</b>.</p>
+      <p>La versión web se abrirá directamente. Para agregarla a tu pantalla de inicio, toca <b>Instalar</b>.</p>
     </div>
     <ol id="helpIos" hidden>
       <li>Abre esta página en <b>Safari</b>.</li>
