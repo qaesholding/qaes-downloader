@@ -2,7 +2,7 @@
 
 **Hecho por QAES** · 0 anuncios · Todo gratis · Código abierto.
 
-Guarda publicaciones públicas en tu equipo como video MP4 o audio MP3. Puedes pegar hasta 12 enlaces a la vez, elegir un formato y una calidad por enlace y abrir la carpeta de descargas desde la app.
+Guarda publicaciones públicas como video MP4 o audio MP3. Elige la calidad desde tu celular o computadora. En Windows y Mac puedes preparar hasta 12 enlaces a la vez.
 
 ## Descargar e instalar
 
@@ -10,17 +10,26 @@ Guarda publicaciones públicas en tu equipo como video MP4 o audio MP3. Puedes p
 
 | Tu equipo | Instalador | Cómo instalar |
 | --- | --- | --- |
+| Android 10 o posterior, ARM64 | [Descargar APK para Android](https://github.com/qaesholding/qaes-downloader/releases/latest/download/QaesDownloader-Android.apk) | Abre el archivo oficial y confirma la instalación. |
 | Windows 10 u 11 de 64 bits | [Descargar para Windows](https://github.com/qaesholding/qaes-downloader/releases/latest/download/QaesDownloader-Windows-x64.exe) | Abre el archivo y pulsa **Instalar**. La aplicación se abrirá al terminar. |
 | Mac con chip de Apple (M1, M2, M3 o posterior) | [Descargar para Mac con chip de Apple](https://github.com/qaesholding/qaes-downloader/releases/latest/download/QaesDownloader-Mac-arm64.dmg) | Abre el archivo y arrastra QaesDownloader a **Aplicaciones**. |
 | Mac con procesador Intel | [Descargar para Mac Intel](https://github.com/qaesholding/qaes-downloader/releases/latest/download/QaesDownloader-Mac-x64.dmg) | Abre el archivo y arrastra QaesDownloader a **Aplicaciones**. |
 
 En macOS 13 o posterior, el menú Apple → **Acerca de esta Mac** indica si tienes un chip de Apple o un procesador Intel. Abre la app desde **Aplicaciones**.
 
-Los paquetes incluyen el motor de descarga, FFmpeg y Deno. Windows puede instalar WebView2 de Microsoft si hace falta. El instalador de Windows no tiene firma comercial y la app de Mac usa una firma local sin notarización de Apple. El sistema puede mostrar una advertencia o bloquear la apertura. Comprueba que descargaste el archivo de [las versiones oficiales de QAES](https://github.com/qaesholding/qaes-downloader/releases). [Ayuda de Apple](https://support.apple.com/es-mx/guide/mac-help/mh40616/mac).
+Los paquetes de escritorio incluyen el motor de descarga, FFmpeg y Deno. Windows puede instalar WebView2 de Microsoft si hace falta. El instalador de Windows no tiene firma comercial y la app de Mac usa una firma local sin notarización de Apple. El sistema puede mostrar una advertencia o bloquear la apertura. Comprueba que descargaste el archivo de [las versiones oficiales de QAES](https://github.com/qaesholding/qaes-downloader/releases). [Ayuda de Apple](https://support.apple.com/es-mx/guide/mac-help/mh40616/mac).
 
 ![Pantalla de QaesDownloader](site/preview.png)
 
 ## Descargar desde el celular
+
+### Android sin computadora
+
+Abre el APK oficial, pulsa **Pegar** y elige MP4 en 240p, 360p, 480p, 720p o 1080p, o MP3 en 128, 192, 256 o 320 kbps. Toca **Descargar** y deja la app abierta. El archivo queda en **Descargas → QaesDownloader**. [Más información sobre Android y sus licencias](android/README.md).
+
+El APK está firmado con la clave de QAES. La huella SHA-256 del certificado es `b67d409a762cba30af8829d8a21d131c81027f03a68dbd6366c0ac2d3f0615bf`.
+
+### iPhone, iPad o Android por Wi-Fi
 
 Con la versión 1.2 de Windows o Mac puedes usar el motor de escritorio desde el navegador del teléfono.
 
@@ -31,7 +40,13 @@ Con la versión 1.2 de Windows o Mac puedes usar el motor de escritorio desde el
 
 El servidor solo se activa si lo solicitas. Usa una dirección local, un código temporal y HTTP sin cifrado. No lo actives en redes públicas ni compartas el código. Cerrar la ventana de emparejamiento cancela la sesión y retira los archivos temporales. Se admite un trabajo a la vez. No hay un tope fijo de tamaño. Se necesita espacio en ambos equipos.
 
-La [app web](https://qaes-downloader.vercel.app/movil.html) también permite guardar hasta 12 enlaces locales. En iPhone abre Safari, pulsa **Compartir** y elige **Agregar a Inicio**. En Android usa el botón de instalación de Chrome.
+### En el navegador
+
+Abre la [versión móvil](https://qaes-downloader.vercel.app/movil.html) en Safari o Chrome. Puedes instalarla en la pantalla de inicio o usarla en el navegador.
+
+- Procesa enlaces HTTPS de archivos directos y publicaciones de Bluesky, Mastodon y PeerTube con acceso público compatible con el navegador. La disponibilidad varía según el servidor. Para otros sitios utiliza Android o el modo Wi-Fi.
+- La conversión se hace localmente. Cuando la solicitas, se carga [FFmpeg.wasm](https://github.com/ffmpegwasm/ffmpeg.wasm) mediante jsDelivr o unpkg y se comprueba la integridad de la versión 0.12.10 de @ffmpeg/core. Para un archivo compatible sin conversión usa **Original**.
+- El navegador puede conservar hasta 12 enlaces si pulsas **Guardar enlace**. Se guardan en tu dispositivo. No se envían a un servicio de conversión. Las descargas contactan con la plataforma de origen y pueden necesitar memoria y espacio temporal. El navegador y el sistema operativo tienen sus propios límites.
 
 ## Tu primera descarga en Windows o Mac
 

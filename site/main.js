@@ -66,6 +66,15 @@ if (mobile) {
   byId('mobileLink').hidden = true
   byId('desktopIntro').hidden = true
   byId('phoneIntro').hidden = false
+  if (/Android/i.test(navigator.userAgent)) {
+    byId('androidApp').hidden = false
+    byId('phoneIntro').textContent =
+      'Pega un enlace de TikTok, YouTube, Instagram y más en la app de Android. Elige MP4 de 240p a 1080p o MP3.'
+    byId('androidApp').onclick = () => {
+      mobileGuide(false)
+      guide.scrollIntoView({ block: 'start' })
+    }
+  }
   byId('desktopSwitch').hidden = true
   byId('phoneSwitch').hidden = false
   byId('desktopTransfer').hidden = false

@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="install.css" />
     <link rel="stylesheet" href="movil.css" />
     <script src="install.js" defer></script>
+    <script src="public-media.js" defer></script>
     <script src="movil.js" defer></script>
   </head>
   <body>
@@ -29,6 +30,7 @@
       </symbol>
     </svg>
     <header>
+      <div class="free-banner">0 anuncios · Todo gratis</div>
       <nav class="wrap" aria-label="QaesDownloader">
         <a class="logo" href="./movil.html"
           ><img src="brand.svg" width="42" height="42" alt="" />Qaes<span>Downloader</span></a
@@ -40,7 +42,7 @@
       <p id="installStatus" role="status" hidden></p>
       <section class="hero">
         <h1>Video <span>y audio</span></h1>
-        <p>Descarga archivos MP4 y MP3 con su enlace directo. Guarda enlaces de redes para tu computadora.</p>
+        <p>Pega un enlace público y elige el formato y la calidad.</p>
         <form id="mediaForm">
           <div class="field">
             <input
@@ -57,15 +59,57 @@
             />
             <button type="button" id="paste">Pegar</button>
           </div>
-          <button type="submit" id="submit" class="cta">Guardar enlace</button>
+          <div class="choices">
+            <div class="formats" role="group" aria-label="Formato">
+              <button type="button" id="mp4" aria-pressed="true">MP4</button>
+              <button type="button" id="mp3" aria-pressed="false">MP3</button>
+            </div>
+            <select id="quality" aria-label="Calidad"></select>
+          </div>
+          <button type="submit" id="submit" class="cta">
+            <svg class="line" aria-hidden="true"><use href="#arrow" /></svg>Descargar
+          </button>
           <button type="button" id="cancel" hidden>Cancelar</button>
         </form>
+        <button type="button" id="bookmark">Guardar enlace</button>
         <p id="message" role="status" hidden></p>
         <a id="fileSave" class="cta" download hidden>Guardar archivo</a>
         <a id="original" target="_blank" rel="noopener noreferrer" hidden
           >Abrir archivo en el sitio de origen</a
         >
       </section>
+      <aside id="networks">
+        <h2>Descarga desde redes</h2>
+        <p>
+          Para TikTok, Instagram, YouTube, Facebook y más, usa la app de Android o conecta tu celular por
+          Wi-Fi.
+        </p>
+        <a
+          id="androidApp"
+          class="apk"
+          href="https://github.com/qaesholding/qaes-downloader/releases/latest/download/QaesDownloader-Android.apk"
+          hidden
+          >Descargar app para Android</a
+        >
+        <details id="wifiGuide">
+          <summary>Conectar con Windows o Mac</summary>
+          <ol>
+            <li>Conecta ambos equipos a la misma red Wi-Fi de confianza.</li>
+            <li>
+              En <a href="./?escritorio">QaesDownloader 1.2 para Windows o Mac</a>, pulsa <b>Celular</b> y
+              <b>Mostrar código QR</b>.
+            </li>
+            <li>
+              Escanea ese código con la cámara de tu celular. Pega el enlace en la página que se abre y elige
+              el formato y la calidad.
+            </li>
+          </ol>
+          <p>
+            Mantén abierta la ventana de la computadora hasta que guardes el archivo. La conexión local
+            funciona sin cifrado.
+          </p>
+        </details>
+      </aside>
       <section aria-labelledby="savedTitle" id="library">
         <h2 id="savedTitle">Enlaces guardados <span id="total"></span></h2>
         <p id="empty">Aquí verás los enlaces que guardes en este dispositivo.</p>
@@ -78,15 +122,19 @@
         <textarea id="manual" rows="3" readonly aria-label="Enlaces para copiar" hidden></textarea>
       </section>
       <details class="faq">
-        <summary>¿Cómo descargo una publicación?</summary>
+        <summary>¿Qué puedo descargar en el navegador?</summary>
         <p>
-          Guarda el enlace y cópialo o compártelo contigo. En tu computadora, pégalo en
-          <a href="./?escritorio">QaesDownloader para Windows o Mac</a>. Elige el formato y la calidad y pulsa
-          <b>Analizar</b>.
+          Archivos directos y publicaciones públicas de Bluesky, Mastodon y PeerTube que permitan el acceso
+          desde el navegador. Elige Original para guardar MP4 o MP3 sin convertirlos.
         </p>
         <p>
-          En el celular puedes descargar directamente archivos con enlaces HTTPS que terminan en .mp4 o .mp3
-          de hasta 80 MB si el sitio lo permite. Usa solo contenido que tengas permiso de guardar.
+          La conversión se hace en tu celular y requiere descargar el conversor la primera vez. Mantén la app
+          abierta. La resolución se limita a la del original y el tamaño depende del espacio y la memoria
+          disponibles.
+        </p>
+        <p>
+          Descarga solo contenido que puedas guardar con permiso.
+          <a href="https://github.com/ffmpegwasm/ffmpeg.wasm">FFmpeg.wasm y licencias</a>.
         </p>
       </details>
     </main>

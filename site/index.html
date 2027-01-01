@@ -4,13 +4,16 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#f8f9fd" />
-    <title>QaesDownloader · Descarga gratis para Windows y Mac</title>
+    <title>QaesDownloader · Descarga gratis para celular y computadora</title>
     <meta
       name="description"
       content="Guarda videos en MP4 de 240p a 1080p y audio MP3 en Windows y Mac. Gratis, sin registro y con código abierto. Hecho por QAES."
     />
     <meta property="og:title" content="QaesDownloader · Descarga videos y audio gratis" />
-    <meta property="og:description" content="MP4 y MP3 para Windows y Mac. Hecho por QAES." />
+    <meta
+      property="og:description"
+      content="MP4 y MP3 para Android, iPhone, Windows y Mac. Hecho por QAES."
+    />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="https://qaes-downloader.vercel.app/preview.png" />
     <link rel="canonical" href="https://qaes-downloader.vercel.app/" />
@@ -118,6 +121,7 @@
       </symbol>
     </svg>
     <header>
+      <div class="free-banner">0 anuncios · Todo gratis</div>
       <nav class="wrap" aria-label="Principal">
         <a href="./" class="logo"
           ><img src="brand.svg" width="42" height="42" alt="" />Qaes<span>Downloader</span></a
@@ -141,8 +145,8 @@
             Guarda videos de TikTok, Instagram, Facebook, YouTube y más en MP4 hasta 1080p o en MP3.
           </p>
           <p id="phoneIntro" hidden>
-            Descarga archivos MP4 y MP3 con su enlace directo. Guarda enlaces de redes para convertirlos en
-            Windows o Mac.
+            Elige MP4 de 240p a 1080p o MP3. Para YouTube, TikTok, Instagram y más en iPhone, conecta tu
+            computadora por Wi-Fi.
           </p>
           <div class="actions">
             <a
@@ -167,6 +171,14 @@
           </button>
           <div class="mobile" hidden>
             <p id="mobileQuestion">¿Estás en el celular?</p>
+            <a
+              class="apk"
+              id="androidApp"
+              href="https://github.com/qaesholding/qaes-downloader/releases/latest/download/QaesDownloader-Android.apk"
+              hidden
+            >
+              <svg class="line" aria-hidden="true"><use href="#arrow" /></svg> Descargar para Android
+            </a>
             <button type="button" class="cta" id="installMobile">
               <svg class="line" aria-hidden="true"><use href="#phone" /></svg
               ><span>Instala desde la web aquí</span>
@@ -228,8 +240,10 @@
           <li>
             <svg class="line" aria-hidden="true"><use href="#phone" /></svg>
             <div>
-              <h3>1. Abre esta página en Chrome</h3>
-              <p>Toca <b>Instala desde la web aquí</b>.</p>
+              <h3>1. Descarga para Android</h3>
+              <p>
+                Toca <b>Descargar para Android</b>. Necesitas Android 10 o posterior con procesador ARM64.
+              </p>
             </div>
           </li>
           <li>
@@ -237,8 +251,8 @@
             <div>
               <h3>2. Toca Instalar</h3>
               <p>
-                Si no aparece la opción, abre el menú <b>⋮</b> de Chrome y busca <b>Instalar</b> o
-                <b>Agregar a pantalla principal</b>.
+                Abre el archivo .apk en <b>Descargas</b>. Verifica que proviene de QAES antes de confirmar la
+                instalación.
               </p>
             </div>
           </li>
@@ -246,12 +260,15 @@
             <img src="brand.svg" width="56" height="56" alt="" />
             <div>
               <h3>3. Abre QaesDownloader</h3>
-              <p>Confirma la instalación y toca el icono morado en tu celular.</p>
+              <p>Pega un enlace, elige MP4 o MP3 y la calidad. Pulsa <b>Descargar</b>.</p>
             </div>
           </li>
         </ol>
         <div id="desktopTransfer" hidden>
-          <p>Para descargar publicaciones de redes y elegir la calidad, instala la app en Windows o Mac.</p>
+          <p>
+            Para descargar de redes por Wi-Fi, abre la app en tu computadora, pulsa <b>Celular</b> y escanea
+            el código QR con tu teléfono. Ambos deben estar en la misma red privada de confianza.
+          </p>
           <button type="button" id="copyLink">
             <svg class="line" aria-hidden="true"><use href="#copy" /></svg
             ><span>Copiar enlace para la computadora</span>
@@ -308,12 +325,16 @@
           </li>
         </ol>
         <details class="faq">
-          <summary>¿Qué hago si Windows o Mac muestra una advertencia?</summary>
+          <summary>¿Qué hago si aparece una advertencia al instalar?</summary>
           <p>
             Comprueba que el archivo venga de
             <a href="https://github.com/qaesholding/qaes-downloader/releases/latest"
               >la publicación oficial de QAES en GitHub</a
             >. Si tienes dudas, cancela la instalación.
+          </p>
+          <p>
+            <b>Android</b> puede pedir confirmación para instalar un APK que descargaste del navegador.
+            Instala solo la versión oficial y respeta los avisos de seguridad.
           </p>
           <p>
             <b>Windows</b> puede mostrar «Editor desconocido» porque el instalador no tiene firma comercial.
@@ -329,9 +350,19 @@
         <details class="faq">
           <summary>¿Qué equipos y formatos son compatibles?</summary>
           <p>
-            <b>En el celular</b>, instala la app web desde Safari en iPhone o Chrome en Android. Permite
-            guardar enlaces de publicaciones y descargar archivos .mp4 y .mp3 de hasta 80 MB con un enlace directo
-            si el sitio de origen lo permite.
+            <b>Android 10 o posterior con ARM64</b>. La
+            <a
+              href="https://github.com/qaesholding/qaes-downloader/releases/latest/download/QaesDownloader-Android.apk"
+              >app para Android</a
+            >
+            descarga desde redes sin computadora. Mantenla abierta hasta que termine.
+          </p>
+          <p>
+            <b>iPhone, iPad y Android</b>. La <a href="movil.html">versión web</a> convierte archivos directos
+            y publicaciones compatibles de Bluesky, Mastodon y PeerTube que permitan el acceso desde el
+            navegador. Para otras redes, abre QaesDownloader en Windows o Mac y pulsa <b>Celular</b>. Escanea
+            el código QR con el teléfono en la misma red Wi-Fi de confianza. La conexión local funciona sin
+            cifrado.
           </p>
           <p>
             <b>En la computadora</b>, usa Windows 10 u 11 de 64 bits o macOS 13 en adelante. La app de
@@ -350,8 +381,8 @@
         <details class="faq">
           <summary>¿Dónde se guardan mis archivos?</summary>
           <p>
-            En el celular, los enlaces se guardan en esta app o navegador. Las descargas se guardan en la
-            ubicación que elijas o en la carpeta de descargas del navegador.
+            La app para Android guarda los archivos en <b>Descargas → QaesDownloader</b>. En la versión web o
+            por Wi-Fi, se guardan donde elijas o en la carpeta de descargas del navegador.
           </p>
           <p>
             En Windows y Mac usa <b>Abrir carpeta</b> para encontrar tus archivos o
@@ -378,7 +409,7 @@
     </main>
     <footer class="wrap">
       <span>Hecho por <img src="qaes.png" alt="QAES" /></span>
-      <a href="https://github.com/qaesholding/qaes-downloader/releases/latest">Versión 1.1.0</a>
+      <a href="https://github.com/qaesholding/qaes-downloader/releases/latest">Versión 1.2.0</a>
     </footer>
     <dialog id="picker" aria-labelledby="pickerTitle">
       <form method="dialog">

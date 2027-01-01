@@ -204,3 +204,111 @@ h2 {
     padding: 8px;
   }
 }
+
+.choices,
+.formats {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.choices {
+  margin-top: 14px;
+  gap: 9px;
+}
+.formats,
+.choices select {
+  background: #ffffffa8;
+  border: 1px solid white;
+  border-radius: 11px;
+  height: 46px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+.formats {
+  padding: 3px;
+  flex: 1;
+}
+.formats button {
+  flex: 1;
+  height: 100%;
+  border-radius: 8px;
+}
+.formats button[aria-pressed='true'] {
+  background: white;
+  color: #5a2bd7;
+  box-shadow: 0 1px 5px #5829da21;
+}
+.choices select {
+  min-width: 0;
+  width: 43%;
+  padding: 0 9px;
+  color: var(--ink);
+  font-family: inherit;
+}
+#submit[hidden] + #cancel {
+  background: white;
+  min-height: 45px;
+  margin-top: 12px;
+}
+#bookmark {
+  display: block;
+  margin: 12px auto 0;
+  padding: 4px;
+  font-size: 13px;
+  color: #4d2abd;
+  font-weight: 700;
+}
+#networks {
+  margin-top: 16px;
+  padding: 20px 20px 6px;
+  background: white;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+}
+#networks h2 {
+  font-size: 17px;
+}
+#networks p,
+#wifiGuide ol {
+  font-size: 14px;
+  color: var(--text);
+  margin: 5px 0;
+}
+#wifiGuide ol {
+  padding-left: 20px;
+}
+#wifiGuide li {
+  margin-bottom: 8px;
+}
+#wifiGuide a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+#wifiGuide summary {
+  font-size: 14px;
+  letter-spacing: -0.02em;
+  color: #4d2abd;
+  padding: 14px 0;
+}
+#networks.attention {
+  border-color: #9879fb;
+  box-shadow: 0 0 0 2px #d5cafc;
+}
+#links .reuse {
+  padding: 0;
+  text-align: left;
+  min-width: 0;
+  flex: 1;
+  display: block;
+  color: var(--ink);
+}
+@media (max-width: 365px) {
+  .choices select {
+    font-size: 13px;
+    padding: 0 4px;
+  }
+  .formats button {
+    padding: 0 4px;
+  }
+}
