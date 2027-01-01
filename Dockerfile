@@ -29,15 +29,29 @@ FROM python:3.14-slim-trixie
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080 \
     DENO_NO_UPDATE_CHECK=1 MALLOC_ARENA_MAX=2 OMP_NUM_THREADS=1
 WORKDIR /app
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates ffmpeg tini \
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates ffmpeg tini util-linux \
     && rm -rf /var/lib/apt/lists/*
-COPY --from=tools /deno /usr/local/bin/deno
+COPY --from=tools /deno /usr/local/libexec/deno
+# Five independent YouTube lookups can otherwise launch five large V8 heaps
+# together on a 1 GiB server. Limit only the JS step. Downloads stay parallel.
+RUN <<'SH'
+set -eu
+test -x /usr/bin/flock
+cat >/usr/local/bin/deno <<'SCRIPT'
+#!/bin/sh
+if [ "$1" = "run" ]; then
+    exec /usr/bin/flock --no-fork --timeout 120 /tmp/qaes-runtime.lock /usr/local/libexec/deno "$@"
+fi
+exec /usr/local/libexec/deno "$@"
+SCRIPT
+chmod 755 /usr/local/bin/deno
+SH
 COPY cloud/requirements.txt /app/cloud/requirements.txt
 RUN python -m pip install --no-cache-dir --disable-pip-version-check -r cloud/requirements.txt
 COPY media.py phone.py /app/
 COPY cloud/__init__.py cloud/server.py cloud/policy.py /app/cloud/
 USER 10001:10001
-RUN deno --version && ffprobe -version && ffmpeg -version && python -c "import cloud.server, waitress"
+RUN deno --version && DENO_DIR=/tmp/deno-check deno run --no-config --no-npm --cached-only - </dev/null && ffprobe -version && ffmpeg -version && python -c "import cloud.server, waitress"
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
   CMD python -c "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:'+os.environ['PORT']+'/healthz',timeout=3)"

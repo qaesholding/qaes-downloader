@@ -1,4 +1,5 @@
 """Exercise five isolated workers with real FFmpeg and no external requests."""
+from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 import json
 from pathlib import Path
@@ -28,6 +29,22 @@ def _offline(source_dir, job, directory, cancel, connection):
 
 
 class PipelineTests(unittest.TestCase):
+    @unittest.skipUnless(Path("/usr/local/libexec/deno").exists(), "Requires the cloud container")
+    def test_runtime_peak_is_serialized(self):
+        def run(index):
+            source = ("const start=Date.now(); await new Promise(r=>setTimeout(r,250));"
+                      "console.log(JSON.stringify([start,Date.now()]))")
+            with tempfile.TemporaryDirectory() as root:
+                import os
+                return json.loads(subprocess.check_output(
+                    [tool("deno"), "run", "--no-config", "--no-npm", "--cached-only", "-"],
+                    text=True, input=source, timeout=30, env={**os.environ, "DENO_DIR": root},
+                ))
+        with ThreadPoolExecutor(5) as pool:
+            runs = sorted(pool.map(run, range(5)))
+        for previous, current in zip(runs, runs[1:]):
+            self.assertLessEqual(previous[1], current[0])
+
     def test_parallel_portrait_and_landscape(self):
         root = self.enterContext(tempfile.TemporaryDirectory())
         encoder = tool("ffmpeg")
