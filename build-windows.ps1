@@ -22,7 +22,8 @@ try {
     $buildArguments = @(
         '-m', 'PyInstaller', '--noconfirm', '--onedir', '--windowed', '--noupx',
         '--name', 'QaesDownloader', '--icon', $iconPath, '--add-data', ($iconPath + ':assets'),
-        '--collect-all', 'yt_dlp', '--collect-all', 'yt_dlp_ejs', '--copy-metadata', 'yt-dlp-ejs',
+        '--collect-submodules', 'yt_dlp.extractor', '--collect-submodules', 'yt_dlp.postprocessor',
+        '--collect-all', 'yt_dlp_ejs', '--copy-metadata', 'yt-dlp-ejs',
         '--workpath', 'build', '--specpath', 'build', '--distpath', 'dist', 'app.py'
     )
     & $builder @buildArguments
