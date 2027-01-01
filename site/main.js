@@ -1,11 +1,9 @@
 'use strict'
 
 const byId = (id) => document.getElementById(id)
+const { ios } = window.qaesInstall
+const mobile = window.qaesInstall.mobile && !new URLSearchParams(location.search).has('escritorio')
 const platform = navigator.userAgentData?.platform || navigator.platform || ''
-const mobile =
-  navigator.userAgentData?.mobile ||
-  /Android|iPhone|iPod|iPad/i.test(navigator.userAgent) ||
-  (/Mac/i.test(platform) && navigator.maxTouchPoints > 1)
 const apple = !mobile && /Mac/i.test(platform)
 const picker = byId('picker')
 const preview = byId('preview')
@@ -65,9 +63,29 @@ for (const link of document.querySelectorAll('a[data-os]')) {
 if (mobile) {
   document.querySelector('.actions').hidden = true
   document.querySelector('.mobile').hidden = false
+  byId('mobileLink').hidden = true
+  byId('desktopIntro').hidden = true
+  byId('phoneIntro').hidden = false
+  byId('desktopSwitch').hidden = true
+  byId('phoneSwitch').hidden = false
+  byId('desktopTransfer').hidden = false
+  byId('winSteps').hidden = true
+  byId('macSteps').hidden = true
+  byId('see').href = 'movil.html'
+  byId('see').onclick = null
+  byId('see').textContent = 'Abrir app'
+  function mobileGuide(useIos) {
+    byId('iosGuide').setAttribute('aria-pressed', String(useIos))
+    byId('androidGuide').setAttribute('aria-pressed', String(!useIos))
+    byId('iosSteps').hidden = !useIos
+    byId('androidSteps').hidden = useIos
+  }
+  mobileGuide(ios)
+  byId('iosGuide').onclick = () => mobileGuide(true)
+  byId('androidGuide').onclick = () => mobileGuide(false)
   const button = byId('copyLink')
   button.onclick = async () => {
-    const url = location.origin + location.pathname
+    const url = location.origin + '/'
     try {
       await navigator.clipboard.writeText(url)
       button.querySelector('span').textContent = 'Enlace copiado'

@@ -1,0 +1,176 @@
+.phone-link,
+#openMobile,
+#copyLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  min-height: 42px;
+  color: #5027cc;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.phone-link {
+  color: var(--ink);
+  font-weight: 580;
+  margin-top: 12px;
+  text-align: left;
+}
+.phone-link b,
+.phone-link svg {
+  color: #5027cc;
+}
+.phone-link b,
+.phone-link:hover b,
+#openMobile:hover,
+#copyLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.phone-link:not([hidden]) ~ .benefits {
+  margin-top: 2px;
+}
+.phone-link svg,
+#openMobile svg,
+#copyLink svg {
+  height: 18px;
+  width: 18px;
+}
+.mobile #installMobile {
+  display: flex;
+  margin: 0 auto;
+}
+.mobile #openMobile {
+  margin-top: 4px;
+}
+.mobile #mobileQuestion {
+  font-size: 16px;
+  margin: 16px 0 10px;
+}
+.mobile:not([hidden]) ~ .benefits {
+  margin-top: 5px;
+}
+#installStatus {
+  font-size: 14px;
+  color: var(--text);
+  margin: 12px auto 0;
+}
+#desktopTransfer {
+  margin: 0 0 14px;
+  padding: 16px 20px 10px;
+  border-radius: 18px;
+  background: #efeafe;
+  color: var(--text);
+  font-size: 14px;
+}
+#desktopTransfer input {
+  display: block;
+  width: 100%;
+}
+.steps .line {
+  color: var(--accent);
+  padding: 6px;
+  stroke-width: 1.6;
+}
+#mobileHelp {
+  width: 410px;
+  text-align: center;
+}
+#mobileHelp h2 {
+  margin: 7px 0 16px;
+  font-size: 24px;
+  line-height: 1.3;
+}
+#mobileHelp ol {
+  list-style: none;
+  text-align: left;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text);
+  counter-reset: item;
+}
+#mobileHelp li {
+  display: block;
+  position: relative;
+  margin: 16px 0;
+  padding-left: 38px;
+  counter-increment: item;
+}
+#mobileHelp li:before {
+  content: counter(item);
+  position: absolute;
+  left: 0;
+  top: 0;
+  background: var(--hover);
+  color: var(--accent);
+  font-weight: 800;
+  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+  line-height: 26px;
+  text-align: center;
+  font-size: 14px;
+}
+#mobileHelp li b {
+  color: var(--ink);
+}
+#mobileHelp li svg {
+  vertical-align: text-bottom;
+  color: var(--accent);
+  margin-right: 3px;
+}
+#mobileHelp #nativePrompt {
+  margin: 16px auto 0;
+  color: white;
+  background: var(--button);
+  height: 48px;
+}
+#tryMobile {
+  display: inline-block;
+  font-size: 14px;
+  font-weight: 720;
+  color: var(--accent);
+  margin-top: 12px;
+  padding: 8px;
+}
+#qrPanel img {
+  display: block;
+  margin: 8px auto;
+}
+@media (max-width: 720px) {
+  .phone-link {
+    text-align: center;
+    max-width: 290px;
+    line-height: 1.7;
+  }
+  .phone-link svg {
+    display: none;
+  }
+  .phone-link b {
+    display: block;
+  }
+  #mobileHelp h2 {
+    font-size: 22px;
+  }
+  #mobileHelp li {
+    font-size: 14px;
+  }
+  #copyLink {
+    font-size: 13px;
+    text-align: left;
+    margin-top: 4px;
+  }
+  .mobile #installMobile {
+    gap: 8px;
+    padding: 0 10px;
+  }
+}
+@media (max-width: 360px) {
+  .mobile #installMobile {
+    font-size: 14px;
+  }
+  .mobile #installMobile svg {
+    display: none;
+  }
+}

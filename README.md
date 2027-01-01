@@ -20,7 +20,18 @@ Los paquetes incluyen el motor de descarga, FFmpeg y Deno. Windows puede instala
 
 ![Pantalla de QaesDownloader](site/preview.png)
 
-## Tu primera descarga
+## Instalar en el celular
+
+Abre [la página de QAES](https://qaes-downloader.vercel.app/) en el teléfono y toca **Instala desde la web aquí**. En una computadora, el mismo botón muestra un código QR.
+
+- En **Android**, confirma la instalación en Chrome. Si no aparece el aviso, abre el menú de Chrome y busca **Instalar** o **Agregar a pantalla principal**.
+- En **iPhone o iPad**, abre Safari, toca **Compartir** y elige **Agregar a Inicio**. Si aparece **Abrir como app web**, actívalo. Toca **Agregar**.
+
+La [versión móvil](https://qaes-downloader.vercel.app/movil.html) permite guardar hasta 12 enlaces en el navegador o la app y consultarlos sin conexión después de la primera carga. Puedes copiarlos o compartirlos para pegarlos en Windows o Mac. La lista se guarda localmente y se pierde si borras los datos del sitio.
+
+Con conexión puedes guardar enlaces HTTPS directos a archivos .mp4 y .mp3 de hasta 80 MB cuando el servidor permite la descarga desde el navegador. La solicitud se hace al sitio de origen. Para extraer publicaciones de redes, convertir formatos y seleccionar la calidad, usa la aplicación de escritorio.
+
+## Tu primera descarga en Windows o Mac
 
 1. Copia el enlace de una publicación que tengas permiso de guardar.
 2. Pulsa **Pegar** y selecciona **MP4** para video o **MP3** para audio.
@@ -28,7 +39,7 @@ Los paquetes incluyen el motor de descarga, FFmpeg y Deno. Windows puede instala
 
 En MP4 puedes elegir 240p, 360p, 480p, 720p, 1080p o máxima calidad. Si el original tiene menos resolución, se conserva la disponible. En MP3 puedes elegir 128, 192, 256 o 320 kbps. Todas las opciones son gratuitas.
 
-La compatibilidad depende de [los sitios admitidos por yt-dlp](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md) y de las condiciones de cada publicación. No todas las publicaciones se pueden descargar. La app procesa los enlaces en tu equipo y guarda el historial en tu perfil local. La página de descarga solo distribuye la aplicación.
+La compatibilidad depende de [los sitios admitidos por yt-dlp](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md) y de las condiciones de cada publicación. No todas las publicaciones se pueden descargar. La app procesa los enlaces en tu equipo y guarda el historial en tu perfil local.
 
 ## Desarrollo
 

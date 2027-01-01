@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#6940ea" />
+    <meta name="apple-mobile-web-app-title" content="QaesDownloader" />
+    <title>QaesDownloader · Versión móvil</title>
+    <link rel="icon" href="brand.svg" type="image/svg+xml" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="install.css" />
+    <link rel="stylesheet" href="movil.css" />
+    <script src="install.js" defer></script>
+    <script src="movil.js" defer></script>
+  </head>
+  <body>
+    <svg class="defs" aria-hidden="true">
+      <symbol id="arrow" viewBox="0 0 24 24">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+      </symbol>
+      <symbol id="copy" viewBox="0 0 24 24">
+        <rect x="9" y="9" width="12" height="13" rx="2" />
+        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+      </symbol>
+      <symbol id="trash" viewBox="0 0 24 24">
+        <path d="M4 7h16M9 7V4h6v3m-9 0 1 14h10l1-14m-8 4v6m4-6v6" />
+      </symbol>
+    </svg>
+    <header>
+      <nav class="wrap" aria-label="QaesDownloader">
+        <a class="logo" href="./movil.html"
+          ><img src="brand.svg" width="42" height="42" alt="" />Qaes<span>Downloader</span></a
+        >
+        <button id="installMobile">Instalar</button>
+      </nav>
+    </header>
+    <main class="wrap">
+      <p id="installStatus" role="status" hidden></p>
+      <section class="hero">
+        <h1>Video <span>y audio</span></h1>
+        <p>Descarga archivos MP4 y MP3 con su enlace directo. Guarda enlaces de redes para tu computadora.</p>
+        <form id="mediaForm">
+          <div class="field">
+            <input
+              type="url"
+              id="link"
+              aria-label="Enlace público"
+              placeholder="Pega un enlace"
+              maxlength="4096"
+              inputmode="url"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              required
+            />
+            <button type="button" id="paste">Pegar</button>
+          </div>
+          <button type="submit" id="submit" class="cta">Guardar enlace</button>
+          <button type="button" id="cancel" hidden>Cancelar</button>
+        </form>
+        <p id="message" role="status" hidden></p>
+        <a id="fileSave" class="cta" download hidden>Guardar archivo</a>
+        <a id="original" target="_blank" rel="noopener noreferrer" hidden
+          >Abrir archivo en el sitio de origen</a
+        >
+      </section>
+      <section aria-labelledby="savedTitle" id="library">
+        <h2 id="savedTitle">Enlaces guardados <span id="total"></span></h2>
+        <p id="empty">Aquí verás los enlaces que guardes en este dispositivo.</p>
+        <ul id="links"></ul>
+        <div id="export" hidden>
+          <button type="button" id="copyAll">Copiar todos</button>
+          <button type="button" id="share" hidden>Compartir</button>
+        </div>
+        <p role="status" id="listStatus" hidden></p>
+        <textarea id="manual" rows="3" readonly aria-label="Enlaces para copiar" hidden></textarea>
+      </section>
+      <details class="faq">
+        <summary>¿Cómo descargo una publicación?</summary>
+        <p>
+          Guarda el enlace y cópialo o compártelo contigo. En tu computadora, pégalo en
+          <a href="./?escritorio">QaesDownloader para Windows o Mac</a>. Elige el formato y la calidad y pulsa
+          <b>Analizar</b>.
+        </p>
+        <p>
+          En el celular puedes descargar directamente archivos con enlaces HTTPS que terminan en .mp4 o .mp3
+          de hasta 80 MB si el sitio lo permite. Usa solo contenido que tengas permiso de guardar.
+        </p>
+      </details>
+    </main>
+    <footer class="wrap">
+      <span>Hecho por <img src="qaes.png" alt="QAES" /></span><a href="./?escritorio">Windows y Mac</a>
+    </footer>
+  </body>
+</html>

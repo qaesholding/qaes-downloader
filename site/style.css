@@ -195,7 +195,7 @@ h1 {
 }
 body:not(.apple) #win,
 .apple #mac,
-#copyLink {
+#installMobile {
   background: var(--button);
   box-shadow:
     0 6px 14px #6331db2b,
@@ -218,13 +218,13 @@ body:not(.apple) #mac .verb,
 .cta:active {
   transform: translateY(0);
 }
-#copyLink {
+#installMobile {
   display: inline-flex;
 }
-#copyLink .line {
+#installMobile .line {
   margin-left: 0;
 }
-.mobile input {
+#desktopTransfer input {
   color: var(--ink);
   background: white;
   padding: 8px;

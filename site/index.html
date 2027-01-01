@@ -17,10 +17,20 @@
     <link rel="icon" href="brand.svg" type="image/svg+xml" />
     <link rel="preload" href="jakarta.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="style.css" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="QaesDownloader" />
+    <link rel="stylesheet" href="install.css" />
+    <script src="install.js" defer></script>
     <script src="main.js" defer></script>
   </head>
   <body>
     <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="phone" viewBox="0 0 24 24">
+        <rect x="5.5" y="2" width="13" height="20" rx="3" />
+        <path d="M10 18.5h4" />
+      </symbol>
+      <symbol id="ios-share" viewBox="0 0 24 24"><path d="M8 9H5v12h14V9h-3M12 14V2M8 6l4-4 4 4" /></symbol>
       <symbol id="windows" viewBox="0 0 24 24">
         <path d="M2 2h9.25v9.25H2zm10.75 0H22v9.25h-9.25zM2 12.75h9.25V22H2zm10.75 0H22V22h-9.25z" />
       </symbol>
@@ -127,7 +137,13 @@
         <img class="social" src="social.svg" width="440" height="360" alt="" />
         <div class="pitch">
           <h1 id="title">Descarga videos<br /><span>y audio gratis</span></h1>
-          <p>Guarda videos de TikTok, Instagram, Facebook, YouTube y más en MP4 hasta 1080p o en MP3.</p>
+          <p id="desktopIntro">
+            Guarda videos de TikTok, Instagram, Facebook, YouTube y más en MP4 hasta 1080p o en MP3.
+          </p>
+          <p id="phoneIntro" hidden>
+            Descarga archivos MP4 y MP3 con su enlace directo. Guarda enlaces de redes para convertirlos en
+            Windows o Mac.
+          </p>
           <div class="actions">
             <a
               id="win"
@@ -145,12 +161,20 @@
               ><svg class="line" aria-hidden="true"><use href="#arrow" /></svg>
             </a>
           </div>
+          <button class="phone-link" id="mobileLink" aria-haspopup="dialog">
+            <svg class="line" aria-hidden="true"><use href="#phone" /></svg>
+            <span>¿Estás en el celular? <b>Instala desde la web aquí</b></span>
+          </button>
           <div class="mobile" hidden>
-            <p>Abre esta página en una computadora con Windows o macOS.</p>
-            <button type="button" class="cta" id="copyLink">
-              <svg class="line" aria-hidden="true"><use href="#copy" /></svg><span>Copiar enlace</span>
+            <p id="mobileQuestion">¿Estás en el celular?</p>
+            <button type="button" class="cta" id="installMobile">
+              <svg class="line" aria-hidden="true"><use href="#phone" /></svg
+              ><span>Instala desde la web aquí</span>
             </button>
-            <input id="address" aria-label="Enlace para abrir en la computadora" readonly hidden />
+            <a href="movil.html" id="openMobile"
+              >Usar en el navegador <svg class="line" aria-hidden="true"><use href="#forward" /></svg
+            ></a>
+            <p id="installStatus" role="status" hidden></p>
           </div>
           <small class="benefits"
             ><svg class="line" aria-hidden="true"><use href="#check" /></svg> Sin registro <i></i> Sin
@@ -161,7 +185,7 @@
       <section id="instalar" aria-labelledby="instalar-title">
         <div class="guide-heading">
           <h2 id="instalar-title">Cómo instalar</h2>
-          <div class="switch" role="group" aria-label="Instrucciones de instalación">
+          <div class="switch" id="desktopSwitch" role="group" aria-label="Instrucciones de instalación">
             <button id="winGuide" aria-pressed="true" aria-controls="winSteps">
               <svg aria-hidden="true"><use href="#windows" /></svg>Windows
             </button>
@@ -169,6 +193,70 @@
               <svg aria-hidden="true"><use href="#apple" /></svg>Mac
             </button>
           </div>
+          <div class="switch" role="group" id="phoneSwitch" aria-label="Instalación en el celular" hidden>
+            <button id="iosGuide" aria-pressed="false" aria-controls="iosSteps">iPhone</button>
+            <button id="androidGuide" aria-pressed="false" aria-controls="androidSteps">Android</button>
+          </div>
+        </div>
+        <ol class="steps" id="iosSteps" hidden>
+          <li>
+            <svg class="line" aria-hidden="true"><use href="#ios-share" /></svg>
+            <div>
+              <h3>1. Toca Compartir</h3>
+              <p>
+                Abre esta página en <b>Safari</b> y toca el botón de compartir. También está en el menú de la
+                página.
+              </p>
+            </div>
+          </li>
+          <li>
+            <svg aria-hidden="true"><use href="#setup-icon" /></svg>
+            <div>
+              <h3>2. Agrega a Inicio</h3>
+              <p>Elige <b>Agregar a Inicio</b> y activa <b>Abrir como app web</b> si aparece.</p>
+            </div>
+          </li>
+          <li>
+            <img src="brand.svg" width="56" height="56" alt="" />
+            <div>
+              <h3>3. Abre QaesDownloader</h3>
+              <p>Toca <b>Agregar</b>. Busca el icono morado en tu pantalla de inicio.</p>
+            </div>
+          </li>
+        </ol>
+        <ol class="steps" id="androidSteps" hidden>
+          <li>
+            <svg class="line" aria-hidden="true"><use href="#phone" /></svg>
+            <div>
+              <h3>1. Abre esta página en Chrome</h3>
+              <p>Toca <b>Instala desde la web aquí</b>.</p>
+            </div>
+          </li>
+          <li>
+            <svg aria-hidden="true"><use href="#setup-icon" /></svg>
+            <div>
+              <h3>2. Toca Instalar</h3>
+              <p>
+                Si no aparece la opción, abre el menú <b>⋮</b> de Chrome y busca <b>Instalar</b> o
+                <b>Agregar a pantalla principal</b>.
+              </p>
+            </div>
+          </li>
+          <li>
+            <img src="brand.svg" width="56" height="56" alt="" />
+            <div>
+              <h3>3. Abre QaesDownloader</h3>
+              <p>Confirma la instalación y toca el icono morado en tu celular.</p>
+            </div>
+          </li>
+        </ol>
+        <div id="desktopTransfer" hidden>
+          <p>Para descargar publicaciones de redes y elegir la calidad, instala la app en Windows o Mac.</p>
+          <button type="button" id="copyLink">
+            <svg class="line" aria-hidden="true"><use href="#copy" /></svg
+            ><span>Copiar enlace para la computadora</span>
+          </button>
+          <input id="address" aria-label="Enlace para abrir en la computadora" readonly hidden />
         </div>
         <p id="notice" role="status" hidden></p>
         <ol class="steps" id="winSteps">
@@ -220,7 +308,7 @@
           </li>
         </ol>
         <details class="faq">
-          <summary>¿Qué hago si mi equipo muestra una advertencia?</summary>
+          <summary>¿Qué hago si Windows o Mac muestra una advertencia?</summary>
           <p>
             Comprueba que el archivo venga de
             <a href="https://github.com/qaesholding/qaes-downloader/releases/latest"
@@ -241,8 +329,13 @@
         <details class="faq">
           <summary>¿Qué equipos y formatos son compatibles?</summary>
           <p>
-            Windows 10 y 11 de 64 bits o macOS 13 en adelante, con procesador Intel o chip de Apple. La
-            aplicación se instala en una computadora.
+            <b>En el celular</b>, instala la app web desde Safari en iPhone o Chrome en Android. Permite
+            guardar enlaces de publicaciones y descargar archivos .mp4 y .mp3 de hasta 80 MB con un enlace directo
+            si el sitio de origen lo permite.
+          </p>
+          <p>
+            <b>En la computadora</b>, usa Windows 10 u 11 de 64 bits o macOS 13 en adelante. La app de
+            escritorio permite descargar publicaciones compatibles y elegir el formato y la calidad.
           </p>
           <p>
             <b>Video MP4</b> en 240p, 360p, 480p, 720p, 1080p o máxima calidad disponible. Si la fuente tiene
@@ -257,8 +350,12 @@
         <details class="faq">
           <summary>¿Dónde se guardan mis archivos?</summary>
           <p>
-            Los archivos y el historial se guardan en tu equipo. Usa <b>Abrir carpeta</b> para encontrarlos o
-            <b>Cambiar carpeta</b> para elegir otro destino. La página solo sirve para descargar la app.
+            En el celular, los enlaces se guardan en esta app o navegador. Las descargas se guardan en la
+            ubicación que elijas o en la carpeta de descargas del navegador.
+          </p>
+          <p>
+            En Windows y Mac usa <b>Abrir carpeta</b> para encontrar tus archivos o
+            <b>Cambiar carpeta</b> para elegir otro destino.
           </p>
         </details>
       </section>
