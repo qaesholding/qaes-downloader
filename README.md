@@ -1,36 +1,41 @@
 # QaesDownloader
 
-QaesDownloader guarda videos públicos como MP4 desde una ventana de Windows. Puedes analizar hasta 12 enlaces por lote, elegir la calidad de cada video y guardar uno o todos en la carpeta que elijas.
+**Hecho por QAES** · Gratis y de código abierto para Windows y macOS.
 
-## Descargar para Windows
+Guarda publicaciones públicas en tu equipo como video MP4 o audio MP3. Puedes pegar hasta 12 enlaces a la vez, elegir un formato y una calidad por enlace y abrir la carpeta de descargas desde la app.
 
-1. Descarga **QaesDownloader-1.0.0-Windows-x64.zip** desde [Releases](https://github.com/qaesholding/qaes-downloader/releases/latest).
-2. Extrae el ZIP completo y abre **QaesDownloader.exe** dentro de la carpeta.
-3. Pega los enlaces, haz clic en **Analizar enlaces** y elige **Descargar MP4** o **Descargar todos**.
+## Descargar e instalar
 
-El paquete incluye Python y el motor yt-dlp. La ventana muestra la carpeta de destino y permite cambiarla. El historial queda en tu perfil de Windows. Para una descarga, usa el enlace de una sola publicación que tengas permiso de guardar.
+| Tu equipo | Instalador | Cómo instalar |
+| --- | --- | --- |
+| Windows 10 u 11 de 64 bits | [Descargar para Windows](https://github.com/qaesholding/qaes-downloader/releases/latest/download/QaesDownloader-Windows-x64.exe) | Abre el archivo y pulsa **Instalar**. La aplicación se abrirá al terminar. |
+| Mac con chip de Apple (M1, M2, M3 o posterior) | [Descargar para Mac con chip de Apple](https://github.com/qaesholding/qaes-downloader/releases/latest/download/QaesDownloader-Mac-arm64.dmg) | Abre el archivo y arrastra QaesDownloader a **Aplicaciones**. |
+| Mac con procesador Intel | [Descargar para Mac Intel](https://github.com/qaesholding/qaes-downloader/releases/latest/download/QaesDownloader-Mac-x64.dmg) | Abre el archivo y arrastra QaesDownloader a **Aplicaciones**. |
 
-## Sitios y formatos
+En macOS 13 o posterior, el menú Apple → **Acerca de esta Mac** indica si tienes un chip de Apple o un procesador Intel. Abre la app desde **Aplicaciones**.
 
-Puedes usar enlaces de TikTok, Instagram, Facebook, YouTube, X y otros sitios que reconoce yt-dlp. Las opciones de calidad dependen del MP4 disponible para cada publicación. [Lista de sitios compatibles](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md)
+Los paquetes incluyen el motor de descarga, FFmpeg y Deno. Windows puede instalar WebView2 de Microsoft si hace falta. El instalador de Windows no tiene firma comercial y la app de Mac usa una firma local sin notarización de Apple. El sistema puede mostrar una advertencia o bloquear la apertura. Comprueba que descargaste el archivo de [las versiones oficiales de QAES](https://github.com/qaesholding/qaes-downloader/releases). [Ayuda de Apple](https://support.apple.com/es-mx/guide/mac-help/mh40616/mac).
 
-- **FFmpeg** permite combinar pistas de video MP4 y audio M4A cuando la plataforma las entrega por separado. Instálalo con `winget install --id Gyan.FFmpeg -e` y vuelve a abrir la app. [FFmpeg](https://ffmpeg.org/download.html)
-- **Deno** permite a yt-dlp procesar los videos de YouTube que requieren JavaScript. Instálalo con `winget install --id DenoLand.Deno -e` y vuelve a abrir la app. También se detecta Node.js. [Requisitos de YouTube en yt-dlp](https://github.com/yt-dlp/yt-dlp/wiki/ejs)
+![Pantalla de QaesDownloader](site/preview.png)
 
-## Ejecutar y compilar
+## Tu primera descarga
 
-Usa Windows x64 con Python 3.14 x64 y Tcl/Tk. Ejecuta estos comandos desde la raíz del repositorio en PowerShell.
+1. Copia el enlace de una publicación que tengas permiso de guardar.
+2. Pulsa **Pegar** y selecciona **MP4** para video o **MP3** para audio.
+3. Elige la calidad y pulsa **Analizar**. Revisa el resultado y pulsa **Descargar**.
 
-```powershell
-py -3.14 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe app.py
-```
+En MP4 puedes elegir 240p, 360p, 480p, 720p, 1080p o máxima calidad. Si el original tiene menos resolución, se conserva la disponible. En MP3 puedes elegir 128, 192, 256 o 320 kbps. Todas las opciones son gratuitas.
 
-Para generar el paquete portable, ejecuta `.\build-windows.ps1`. El ZIP se crea en `dist/`.
+La compatibilidad depende de [los sitios admitidos por yt-dlp](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md) y de las condiciones de cada publicación. No todas las publicaciones se pueden descargar. La app procesa los enlaces en tu equipo y guarda el historial en tu perfil local. La página de descarga solo distribuye la aplicación.
 
-El código de QaesDownloader se publica bajo la [licencia MIT](LICENSE). El ZIP incluye los avisos de las dependencias redistribuidas y enlaces a sus fuentes.
+## Desarrollo
+
+Usa Python 3.14 en un entorno virtual e instala las dependencias con `python -m pip install -r requirements.txt`. Ejecuta `python app.py`. Para ejecutar desde el código fuente, instala FFmpeg con ffprobe y Deno en el PATH o colócalos en `build/tools/`.
+
+- **Pruebas**. Instala `imageio-ffmpeg==0.8.2` y ejecuta `python -m unittest -v tests.test_media` y `python -m tests.window`. Se usa un clip sintético local.
+- **Instaladores**. Primero ejecuta el flujo [FFmpeg](.github/workflows/codecs.yml) en GitHub Actions. Luego indica su identificador de ejecución en el flujo [Desktop](.github/workflows/desktop.yml). Se crea y prueba cada instalador en su sistema. Los scripts locales son `build-windows.ps1` (Inno Setup 6) y `build_app.py` (macOS con dmgbuild). Consulta las versiones de las herramientas en el flujo.
+- **Licencias**. El código de QaesDownloader usa la [licencia MIT](LICENSE). Las dependencias conservan sus propias licencias. Cada paquete incluye una carpeta Licencias. El [código fuente de FFmpeg y sus bibliotecas](https://github.com/qaesholding/qaes-downloader/releases/download/v1.1.0/FFmpeg-sources.zip) incluye la receta de compilación de esta versión.
 
 ## English quick start
 
-Download the Windows x64 ZIP from [Releases](https://github.com/qaesholding/qaes-downloader/releases/latest), extract the whole archive, and run **QaesDownloader.exe**. Paste public video links, choose **Analizar enlaces** (Analyze links), then **Descargar MP4** (Download MP4) or **Descargar todos** (Download all). FFmpeg combines separate video and audio tracks. Deno enables YouTube videos that require a JavaScript runtime.
+Choose the installer for your computer in the table above. On Windows, open it and select **Instalar**. On Mac, open the disk image and drag QaesDownloader to **Applications**. Paste an authorized public link, choose MP4 or MP3 and your preferred quality, select **Analizar**, then **Descargar**.
