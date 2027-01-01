@@ -14,15 +14,20 @@ python -m http.server 9484 --bind 127.0.0.1 --directory "$testdir/fixture" &
 server=$!
 trap 'kill "$server" || true' EXIT
 adb reverse tcp:9484 tcp:9484
-adb install "$testdir/emulator-test.apk"
-adb logcat -c
+# Transfer the complete APK before starting the app. Incremental APK installs
+# leave runtime.zip dependent on ADB while the emulator is opening the app.
+adb push "$testdir/emulator-test.apk" /data/local/tmp/qaes.apk
+adb shell pm install -t /data/local/tmp/qaes.apk
+adb shell logcat -c
+adb shell logcat -s QAES_TEST AndroidRuntime chromium > "$testdir/device.log" 2>&1 &
+logger=$!
+trap 'cat "$testdir/device.log"; kill "$logger" "$server" || true' EXIT
 adb shell am start -W -n com.qaesholding.downloader/.MainActivity
 for _ in $(seq 1 65); do
-  adb logcat -d -s QAES_TEST AndroidRuntime chromium > "$testdir/device.log"
+  kill -0 "$logger" || break
   if grep -qE 'PASSED|FAILED|FATAL EXCEPTION' "$testdir/device.log"; then break; fi
   sleep 2
 done
-cat "$testdir/device.log"
 grep -q PASSED "$testdir/device.log"
 mkdir -p "$testdir/results"
 adb pull /sdcard/Movies/QaesDownloader/. "$testdir/results/"
