@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#f8f9fd">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>QaesDownloader · En tu celular</title>
+  <link rel="icon" href="/brand.svg" type="image/svg+xml">
+  <style>
+    @font-face {
+      font-family: Jakarta;
+      src: url('/jakarta.woff2') format('woff2');
+      font-weight: 400 800;
+      font-display: swap;
+    }
+    :root {
+      --bg: #f8f9fd;
+      --panel: #fff;
+      --ink: #191831;
+      --text: #545975;
+      --accent: #6237dc;
+      --line: #e4e4f1;
+      --soft: #f1edff;
+      --glass: #ffffffa6;
+      --border: #e2d9fe;
+      --error: #a42d49;
+      --hero: linear-gradient(157deg, #f0edff 6%, #e3dcff 48%, #ebe7ff 92%);
+      color-scheme: light;
+    }
+    * {box-sizing: border-box}
+    [hidden] {display: none !important}
+    body {
+      margin: 0;
+      padding-bottom: env(safe-area-inset-bottom);
+      background: var(--bg);
+      color: var(--ink);
+      font: 500 15px/1.5 Jakarta, 'Segoe UI', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    header {background: var(--panel); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top)}
+    .wrap {width: min(640px, 92%); margin-inline: auto}
+    .bar, .brand, #connection, .logo, .input, button, .action, .formats, .quality, .headline, footer {display: flex; align-items: center}
+    .bar, .headline {justify-content: space-between; gap: 8px}
+    .bar {min-height: 78px; padding-block: 12px}
+    .brand {gap: 8px}
+    .brand img {width: clamp(34px, 10vw, 44px)}
+    .logo {font-size: clamp(17px, 5vw, 23px); letter-spacing: -.055em; line-height: 1.3; font-weight: 800}
+    .logo span, h1 span {color: var(--accent)}
+    small {display: block; color: var(--text); margin-top: 2px; font-weight: 570; font-size: 12px}
+    #connection {color: var(--text); font-weight: 650; font-size: 12px; gap: 8px}
+    #connection::before {content: ''; width: 8px; height: 8px; border-radius: 50%; background: #aba8bf}
+    #connection.online::before {background: #17b783; box-shadow: 0 0 0 4px #17b78318}
+    #connection.off::before {background: #e96675; box-shadow: 0 0 0 4px #e9667518}
+    h1, h2, p {margin: 0}
+    p {color: var(--text); overflow-wrap: anywhere}
+    svg {width: 20px; height: 20px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round}
+    .hero {
+      background: var(--hero);
+      margin: clamp(16px, 4vw, 26px) auto;
+      padding: clamp(15px, 5vw, 30px);
+      border-radius: 25px;
+      border: 1px solid var(--border);
+    }
+    .intro {position: relative; display: flex; align-items: center; min-height: clamp(92px, 27vw, 156px); margin-bottom: 18px}
+    .social {position: absolute; width: 50%; right: -3%; pointer-events: none}
+    h1 {position: relative; font-size: clamp(28px, 8.5vw, 51px); font-weight: 800; letter-spacing: -.055em; line-height: 1.08}
+    h1 span {display: block}
+    h2 {font-size: 17px; font-weight: 750; letter-spacing: -.03em}
+    fieldset {border: none; padding: 0; margin: 0; min-width: 0}
+    input, select, button, a {font: inherit; color: inherit}
+    button, a, select {cursor: pointer; -webkit-tap-highlight-color: transparent}
+    button, select, input {background: none; border: none}
+    button, .action {min-height: 44px; justify-content: center; gap: 8px; padding: 0 10px; border-radius: 12px; font-size: 14px; font-weight: 700}
+    :focus-visible {outline: 3px solid var(--accent); outline-offset: 3px}
+    :disabled {cursor: default}
+    .input {gap: 9px; padding: 6px 6px 6px 14px; border-radius: 16px; color: var(--text); background: var(--panel); box-shadow: 0 3px 8px #39175d0c, 0 0 0 1px #6c4ebd19}
+    .input:focus-within {box-shadow: 0 0 0 3px #8656f456}
+    #url {width: 0; min-width: 0; flex: 1; height: 44px; outline: none; font-size: 16px; color: var(--ink); padding: 0; -webkit-user-select: text; user-select: text}
+    #url::placeholder {color: var(--text); opacity: 1}
+    #paste {background: var(--soft); color: var(--accent); padding-inline: 13px}
+    #tip {font-size: 12px; margin: 8px 1px 16px}
+    .options {display: grid; grid-template-columns: 1.27fr 1fr; gap: 10px}
+    .formats, .quality {border-radius: 14px; background: var(--glass); border: 1px solid #ffffff75; padding: 4px; min-width: 0}
+    .formats button {flex: 1; padding: 0; gap: 6px; font-size: 14px; color: var(--text); border-radius: 10px}
+    .formats button[aria-pressed="true"] {background: var(--panel); color: var(--accent); box-shadow: 0 1px 5px #23165422}
+    .formats svg, .quality svg {width: 17px; height: 17px}
+    .quality {position: relative}
+    .quality svg {position: absolute; pointer-events: none; right: 11px; color: var(--text)}
+    .quality svg:first-child {left: 13px; color: var(--accent)}
+    #quality {position: relative; width: 100%; font-size: 16px; font-weight: 650; height: 44px; padding: 0 23px 0 27px; text-align: center; text-align-last: center; letter-spacing: -.02em; -webkit-appearance: none; appearance: none}
+    option {background: var(--panel); color: var(--ink)}
+    .action {
+      width: 100%;
+      min-height: 54px;
+      margin-top: 16px;
+      color: white;
+      background: linear-gradient(115deg,#794bfe,#5a2cda);
+      box-shadow: 0 5px 12px #5323c12b;
+      text-decoration: none;
+      font-size: 16px;
+      border-radius: 15px;
+    }
+    .action:active {transform: translateY(1px)}
+    fieldset[disabled] button, fieldset[disabled] select {opacity: .66}
+    .card {border-radius: 16px; background: var(--panel); padding: 17px; margin-top: 17px; font-size: 14px; box-shadow: 0 4px 14px #301b6809}
+    .card button {background: var(--soft); color: var(--accent); width: 100%; margin-top: 12px}
+    #error {color: var(--error)}
+    #percent {font-weight: 750; font-variant-numeric: tabular-nums; color: var(--accent)}
+    progress {width: 100%; display: block; height: 9px; border-radius: 6px; appearance: none; -webkit-appearance: none; background: var(--soft); border: 0; margin: 13px 0 3px; accent-color: var(--accent)}
+    progress::-webkit-progress-bar {border-radius: 6px; background: var(--soft)}
+    progress::-webkit-progress-value {background: var(--accent); border-radius: 6px}
+    progress::-moz-progress-bar {background: var(--accent); border-radius: 6px}
+    #result h2 {display: flex; align-items: center; gap: 8px}
+    #result h2 svg {color: #16b180}
+    #name {font-size: 13px; margin-top: 7px}
+    #result .action {font-size: 15px}
+    #saveTip {margin-top: 12px; font-size: 13px}
+    .note {display: flex; gap: 13px; align-items: flex-start; padding: 6px 4px}
+    .note svg {width: 40px; height: 40px; background: var(--soft); padding: 9px; border-radius: 13px; color: var(--accent)}
+    .note h2 {font-size: 15px}
+    .note p {font-size: 13px; margin-top: 4px; line-height: 1.65}
+    footer {justify-content: center; gap: 8px; font-size: 13px; padding: 24px 0; color: var(--text)}
+    footer img {width: 66px; filter: brightness(0) saturate(100%) invert(12%) sepia(18%) saturate(1105%) hue-rotate(205deg)}
+    @media (max-width: 419px) {
+      .quality svg:first-child {display: none}
+      #quality {padding: 0 19px 0 3px}
+      .quality svg {right: 7px; width: 15px}
+      .options {grid-template-columns: minmax(0, 1fr) minmax(116px, .8fr); gap: 8px}
+    }
+    @media (max-width: 370px) {
+      .hero {padding: 14px}
+      .formats button {gap: 3px; font-size: 13px}
+      .formats svg {width: 14px}
+      .brand {gap: 5px}
+      #connection {font-size: 11px}
+      .card {padding: 13px}
+      .input {gap: 6px; padding-left: 10px}
+      #paste {padding: 0 8px; font-size: 13px}
+      #result .action {font-size: 14px}
+    }
+    @media (max-width: 330px) {
+      .formats svg {display: none}
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: dark;
+        --bg: #12121c;
+        --panel: #1e1e2d;
+        --ink: #f7f6ff;
+        --text: #c7c8de;
+        --accent: #bca8ff;
+        --soft: #34304d;
+        --glass: #18142e88;
+        --border: #433a63;
+        --line: #313043;
+        --error: #ffb6bf;
+        --hero: linear-gradient(150deg, #30294e 0%, #443477 55%, #312958 100%);
+      }
+      .formats, .quality {border-color: #ffffff1a}
+      footer img {filter: brightness(0) invert(1)}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="bar wrap">
+      <div class="brand">
+        <img src="/brand.svg" alt="">
+        <div>
+          <div class="logo">Qaes<span>Downloader</span></div>
+          <small>0 anuncios · Todo gratis</small>
+        </div>
+      </div>
+      <div role="status" id="connection">Conectando</div>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-label="Descarga desde tu computadora">
+      <div class="intro">
+        <img class="social" src="/social.svg" alt="">
+        <h1>Descarga <span id="kind">videos</span></h1>
+      </div>
+      <form id="form" novalidate autocomplete="off">
+        <fieldset id="fields" disabled>
+          <div class="input">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.8 1.8M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.8-1.8"/></svg>
+            <input type="text" id="url" inputmode="url" enterkeyhint="go" autocorrect="off" autocapitalize="none" spellcheck="false" aria-label="Enlace de una publicación" aria-describedby="tip" placeholder="Pega un enlace" maxlength="4096">
+            <button id="paste" type="button" hidden>Pegar</button>
+            <button id="clear" type="button" aria-label="Borrar enlace" hidden>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg>
+            </button>
+          </div>
+          <p id="tip">Mantén pulsado el campo y elige <b>Pegar</b>.</p>
+          <div class="options">
+            <div class="formats" role="group" aria-label="Formato">
+              <button id="mp4" type="button" aria-pressed="true">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 2H6q-2 0-2 2v16q0 2 2 2h12q2 0 2-2V8l-6-6v6h6M9 12l5 3-5 3z"/></svg>MP4
+              </button>
+              <button id="mp3" type="button" aria-pressed="false">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 18V5l12-3v13M9 9l12-3"/><ellipse cx="5.5" cy="18.5" rx="3.5" ry="2.5"/><ellipse cx="17.5" cy="15.5" rx="3.5" ry="2.5"/></svg>MP3
+              </button>
+            </div>
+            <label class="quality">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/></svg>
+              <select id="quality" aria-label="Calidad"></select>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+            </label>
+          </div>
+          <button type="submit" class="action" id="download">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></svg>
+            <span id="label">Descargar MP4</span>
+          </button>
+        </fieldset>
+      </form>
+      <div class="card" id="problem" hidden>
+        <p role="alert" id="error"></p>
+        <button id="retry" hidden>Volver a conectar</button>
+      </div>
+      <div id="working" class="card" hidden>
+        <div class="headline"><h2 id="stage" role="status">Preparando…</h2><span id="percent"></span></div>
+        <progress id="progress" max="100" aria-label="Progreso de descarga"></progress>
+        <button id="cancel">Cancelar</button>
+      </div>
+      <div id="result" class="card" hidden>
+        <h2 role="status">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m7 12 3.5 3.5 6.5-7"/></svg>
+          Archivo listo
+        </h2>
+        <p id="name" dir="auto"></p>
+        <a class="action" id="save" rel="noreferrer" download>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></svg>
+          Guardar en el celular
+        </a>
+        <p id="saveTip">En iPhone, si se abre el archivo, toca <b>Compartir</b> y luego <b>Guardar en Archivos</b>.</p>
+        <button id="another">Descargar otro</button>
+      </div>
+    </section>
+    <aside class="note">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2.5"/><path d="M8 21h8m-4-4v4M7 9a8 8 0 0 1 10 0m-7.5 2.5a4 4 0 0 1 5 0M12 14h.01"/></svg>
+      <div>
+        <h2>Conexión por Wi-Fi</h2>
+        <p>Mantén QaesDownloader abierto en tu computadora. Usa la misma red de confianza en ambos equipos y guarda solo contenido autorizado.</p>
+      </div>
+    </aside>
+  </main>
+  <footer>Hecho por <img src="/qaes.png" alt="QAES"></footer>
+  <script>
+    (() => {
+      'use strict'
+
+      const $ = id => document.getElementById(id)
+      const input = $('url')
+      const quality = $('quality')
+      const key = 'qaes-phone-session'
+      let token = location.hash.slice(1)
+      if (location.hash) history.replaceState(null, '', location.pathname)
+      try {
+        if (token) sessionStorage.setItem(key, token)
+        else token = sessionStorage.getItem(key)
+      } catch {
+        // Private browsers may restrict storage. Keep this tab usable until reload.
+      }
+
+      const choices = {mp4: [240, 360, 480, 720, 1080], mp3: [128, 192, 256, 320]}
+      const preferred = {mp4: 1080, mp3: 192}
+      let format = 'mp4'
+      let timer
+      let request = 0
+      let phase = 'connecting'
+
+      function choose(kind) {
+        format = kind
+        const video = kind === 'mp4'
+        $('kind').textContent = video ? 'videos' : 'audio'
+        $('mp4').setAttribute('aria-pressed', String(video))
+        $('mp3').setAttribute('aria-pressed', String(!video))
+        $('label').textContent = 'Descargar ' + kind.toUpperCase()
+        quality.replaceChildren(...choices[kind].map(value =>
+          new Option(value + (video ? 'p' : ' kbps'), String(value))
+        ))
+        quality.value = String(preferred[kind])
+      }
+
+      function changed() {
+        $('clear').hidden = !input.value
+        $('paste').hidden = !!input.value || !navigator.clipboard?.readText
+        if (phase === 'error') show('idle')
+      }
+
+      function show(state, message = '') {
+        phase = state
+        const working = ['starting', 'running', 'canceling'].includes(state)
+        const online = !['offline', 'denied', 'connecting'].includes(state)
+        const connection = $('connection')
+        const label = online ? 'Conectado' : state === 'connecting' ? 'Conectando' : 'Sin conexión'
+        if (connection.textContent !== label) connection.textContent = label
+        connection.className = online ? 'online' : state === 'connecting' ? '' : 'off'
+        $('fields').disabled = !['idle', 'error'].includes(state)
+        $('form').hidden = state === 'ready'
+        $('download').hidden = working || !online
+        $('working').hidden = !working
+        $('cancel').disabled = state !== 'running'
+        $('result').hidden = state !== 'ready'
+        if (state !== 'ready') {
+          $('save').removeAttribute('href')
+          $('save').removeAttribute('download')
+          $('name').textContent = ''
+        }
+        $('problem').hidden = !message
+        $('error').textContent = message
+        $('retry').hidden = state !== 'offline'
+      }
+
+      function unpair() {
+        token = ''
+        try { sessionStorage.removeItem(key) } catch {}
+        show('denied', 'Escanea el código QR de QaesDownloader en tu computadora para conectar el celular.')
+      }
+
+      function progress(state, value = 0) {
+        const percent = Math.max(0, Math.min(100, Math.round(Number(value) || 0)))
+        show(state)
+        $('percent').textContent = percent + ' %'
+        $('progress').value = percent
+        const label = state === 'canceling' ? 'Cancelando…'
+          : percent >= 85 ? 'Preparando archivo…'
+          : percent ? 'Descargando…' : 'Iniciando descarga…'
+        if ($('stage').textContent !== label) $('stage').textContent = label
+      }
+
+      function result(data) {
+        if (typeof data.file !== 'string' || !/^\/file\/[a-zA-Z0-9_-]+\.(mp4|mp3)$/.test(data.file)) {
+          show('error', 'No se recibió un archivo válido. Vuelve a intentarlo.')
+          return
+        }
+        const ext = data.file.slice(-4)
+        const name = typeof data.name === 'string' && data.name.endsWith(ext)
+          ? data.name.replace(/[/\\\u0000-\u001F\u007F]/g, '_')
+          : 'QaesDownloader' + ext
+        choose(ext.slice(1))
+        $('save').download = name
+        $('save').setAttribute('href', data.file)
+        $('name').textContent = name
+        show('ready')
+      }
+
+      // Only one current operation may update the UI. A cancel supersedes any outstanding poll.
+      async function sync(action = 'status', body) {
+        clearTimeout(timer)
+        const current = ++request
+        if (!token || !/^[A-Za-z0-9_-]+$/.test(token)) return unpair()
+        const controller = new AbortController()
+        const timeout = setTimeout(() => controller.abort(), 12000)
+        try {
+          const headers = {Authorization: 'Bearer ' + token}
+          if (body) headers['Content-Type'] = 'application/json'
+          const response = await fetch('/api/' + action, {
+            method: body ? 'POST' : 'GET',
+            headers, body: body ? JSON.stringify(body) : undefined,
+            mode: 'same-origin', redirect: 'error', cache: 'no-store', credentials: 'omit',
+            signal: controller.signal
+          })
+          if (current !== request) return
+          if (response.status === 401 || response.status === 403) return unpair()
+          const data = await response.json()
+          if (current !== request) return
+          if (!response.ok || data.ok === false || data.state === 'error') {
+            if (action === 'download' && response.status === 409) return sync()
+            show('error', data.error || 'No se pudo preparar el archivo. Revisa el enlace.')
+            return
+          }
+          if (action !== 'status') return sync()
+          if (data.state === 'ready') return result(data)
+          if (data.state === 'idle') return show('idle')
+          if (data.state !== 'running') throw new Error('Invalid status')
+          progress(phase === 'canceling' ? 'canceling' : 'running', data.progress)
+          timer = setTimeout(() => sync(), 850)
+        } catch {
+          if (current === request) {
+            show('offline', 'No se pudo conectar. Comprueba el Wi-Fi y que la app siga abierta en tu computadora.')
+          }
+        } finally {
+          clearTimeout(timeout)
+        }
+      }
+
+      $('mp4').onclick = () => choose('mp4')
+      $('mp3').onclick = () => choose('mp3')
+      quality.onchange = () => { preferred[format] = Number(quality.value) }
+      input.oninput = changed
+      $('clear').onclick = () => {
+        input.value = ''
+        changed()
+        input.focus()
+      }
+      $('paste').onclick = async () => {
+        input.focus()
+        try {
+          const text = await navigator.clipboard.readText()
+          if (!$('fields').disabled && !input.value) input.value = text.trim()
+          changed()
+        } catch {
+          $('tip').textContent = 'Para pegar, mantén pulsado el campo y toca Pegar.'
+          $('paste').hidden = true
+        }
+      }
+      $('form').onsubmit = event => {
+        event.preventDefault()
+        if ($('fields').disabled) return
+        const raw = input.value.trim()
+        let url
+        try {
+          if (!raw || raw.length > 4096 || /[\s\\]/.test(raw)) throw new Error()
+          url = new URL(raw.includes('://') ? raw : 'https://' + raw)
+          if (!/^https?:$/.test(url.protocol) || url.username || url.password || !url.hostname.includes('.')) {
+            throw new Error()
+          }
+        } catch {
+          show('error', 'Pega el enlace de una sola publicación pública.')
+          input.focus()
+          return
+        }
+        input.blur()
+        progress('starting')
+        sync('download', {url: url.href, format, quality: Number(quality.value)})
+      }
+      $('cancel').onclick = () => {
+        if (phase !== 'running') return
+        progress('canceling', $('progress').value)
+        sync('cancel', {})
+      }
+      $('retry').onclick = () => {
+        show('connecting')
+        sync()
+      }
+      $('another').onclick = () => {
+        show('idle')
+        $('clear').click()
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && ['running', 'canceling', 'offline'].includes(phase)) sync()
+      })
+      if (/Android/i.test(navigator.userAgent)) $('saveTip').textContent = 'Busca el archivo en la carpeta Descargas de tu celular.'
+      choose('mp4')
+      changed()
+      sync()
+    })()
+  </script>
+</body>
+</html>

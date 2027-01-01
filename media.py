@@ -286,13 +286,16 @@ def download_media(
     folder: Path,
     progress: Callable[[int], None],
     check_cancelled: Callable[[], None],
+    on_info: Callable[[dict], None] | None = None,
 ) -> Path:
     """Return one complete MP4 or MP3 from an empty, per-job temporary directory."""
     if output not in QUALITIES or (quality not in QUALITIES[output] and not (output == "mp4" and quality is None)):
         raise MediaError("Elige un formato y una calidad válidos.")
     if not tool("ffmpeg") or not tool("ffprobe"):
         raise MediaError("Faltan los conversores de QaesDownloader. Vuelve a instalar la app.")
-    _extract(url, output, quality, folder, progress, check_cancelled)
+    data = _extract(url, output, quality, folder, progress, check_cancelled)
+    if on_info is not None:
+        on_info(data)
     files = [f for f in folder.glob("source.*") if f.is_file() and not f.is_symlink() and f.stat().st_size]
     if len(files) != 1:
         raise MediaError("No se recibió una descarga completa.")

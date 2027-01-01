@@ -445,6 +445,48 @@ async function start() {
       .choose_folder()
       .then(folder)
       .catch((err) => toast(err.message))
+  const phone = $('phoneDialog')
+  let pairing = false
+  $('phoneBtn').onclick = () => {
+    if (pairing) return
+    $('phoneWelcome').hidden = false
+    $('phonePair').hidden = true
+    $('phoneError').hidden = true
+    phone.showModal()
+  }
+  $('phoneStart').onclick = async () => {
+    if (pairing) return
+    pairing = true
+    $('phoneStart').disabled = true
+    $('phoneError').hidden = true
+    try {
+      const session = await api.start_phone()
+      if (!phone.open) {
+        await api.stop_phone()
+        return
+      }
+      $('phoneQr').src = session.qr
+      $('phoneWelcome').hidden = true
+      $('phonePair').hidden = false
+    } catch (error) {
+      $('phoneError').textContent = error.message || 'No se pudo activar la conexión.'
+      $('phoneError').hidden = false
+    } finally {
+      pairing = false
+      $('phoneStart').disabled = false
+    }
+  }
+  phone.onclose = async () => {
+    $('phoneQr').removeAttribute('src')
+    if (!pairing && !$('phonePair').hidden) {
+      $('phoneBtn').disabled = true
+      try {
+        await api.stop_phone()
+      } finally {
+        $('phoneBtn').disabled = false
+      }
+    }
+  }
   $('helpBtn').onclick = () => $('helpDialog').showModal()
   $('credit').onclick = () => api.project()
   document.querySelectorAll('.dismiss').forEach((btn) => (btn.onclick = () => btn.closest('dialog').close()))

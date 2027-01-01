@@ -878,3 +878,38 @@ footer {
     transition: none;
   }
 }
+
+.freeNote {
+  color: var(--purple);
+  font-size: 13px;
+  font-weight: 680;
+}
+#phoneBtn {
+  color: var(--purple);
+  background: var(--soft);
+}
+#phoneDialog .sectionHead {
+  margin: 0;
+}
+#phoneQr {
+  display: block;
+  margin: 14px auto 4px;
+  border-radius: 16px;
+  image-rendering: pixelated;
+}
+#phoneError {
+  color: var(--purple);
+}
+@media (max-width: 1020px) {
+  .freeNote {
+    display: none;
+  }
+}
+@media (max-width: 790px) {
+  .tools {
+    gap: 4px;
+  }
+  .status {
+    display: none;
+  }
+}

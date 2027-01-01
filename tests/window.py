@@ -6,6 +6,8 @@ import time
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
+from unittest.mock import patch
+
 import webview
 
 from app import create_window
@@ -40,6 +42,11 @@ def main():
                     raise AssertionError("Native WebView failed to load")
                 wait_for("document.querySelector('#quality').value === '1080'")
                 wait_for("document.querySelector('.social').naturalWidth > 0")
+                with patch("phone._lan_ip", return_value="127.0.0.1"):
+                    window.run_js("document.querySelector('#phoneBtn').click();document.querySelector('#phoneStart').click()")
+                    wait_for("document.querySelector('#phoneQr').naturalWidth > 0")
+                    window.run_js("document.querySelector('#phoneDialog').close()")
+                    wait_for("!document.querySelector('#phoneQr').hasAttribute('src') && !document.querySelector('#phoneBtn').disabled")
                 window.run_js("document.querySelector('#mp3').click()")
                 wait_for("document.querySelector('#quality').value === '192'")
                 url = f"http://127.0.0.1:{server.server_port}/sample.mp4"

@@ -1,6 +1,6 @@
 # QaesDownloader
 
-**Hecho por QAES** · Gratis y de código abierto para Windows y macOS.
+**Hecho por QAES** · 0 anuncios · Todo gratis · Código abierto.
 
 Guarda publicaciones públicas en tu equipo como video MP4 o audio MP3. Puedes pegar hasta 12 enlaces a la vez, elegir un formato y una calidad por enlace y abrir la carpeta de descargas desde la app.
 
@@ -20,16 +20,18 @@ Los paquetes incluyen el motor de descarga, FFmpeg y Deno. Windows puede instala
 
 ![Pantalla de QaesDownloader](site/preview.png)
 
-## Instalar en el celular
+## Descargar desde el celular
 
-Abre [la página de QAES](https://qaes-downloader.vercel.app/) en el teléfono y toca **Instala desde la web aquí**. En una computadora, el mismo botón muestra un código QR.
+Con la versión 1.2 de Windows o Mac puedes usar el motor de escritorio desde el navegador del teléfono.
 
-- En **Android**, confirma la instalación en Chrome. Si no aparece el aviso, abre el menú de Chrome y busca **Instalar** o **Agregar a pantalla principal**.
-- En **iPhone o iPad**, abre Safari, toca **Compartir** y elige **Agregar a Inicio**. Si aparece **Abrir como app web**, actívalo. Toca **Agregar**.
+1. Conecta el celular y la computadora a la misma red Wi-Fi privada de confianza.
+2. En la app de escritorio pulsa **Celular** y **Mostrar código QR**. Mantén esa ventana abierta.
+3. Escanea el código con la cámara del teléfono. Abre el enlace, pega la URL de una publicación pública, elige MP4 o MP3 y selecciona la calidad.
+4. Guarda el archivo en el celular. Cuando termine la transferencia, pulsa **Desconectar** en la computadora.
 
-La [versión móvil](https://qaes-downloader.vercel.app/movil.html) permite guardar hasta 12 enlaces en el navegador o la app y consultarlos sin conexión después de la primera carga. Puedes copiarlos o compartirlos para pegarlos en Windows o Mac. La lista se guarda localmente y se pierde si borras los datos del sitio.
+El servidor solo se activa si lo solicitas. Usa una dirección local, un código temporal y HTTP sin cifrado. No lo actives en redes públicas ni compartas el código. Cerrar la ventana de emparejamiento cancela la sesión y retira los archivos temporales. Se admite un trabajo a la vez. No hay un tope fijo de tamaño. Se necesita espacio en ambos equipos.
 
-Con conexión puedes guardar enlaces HTTPS directos a archivos .mp4 y .mp3 de hasta 80 MB cuando el servidor permite la descarga desde el navegador. La solicitud se hace al sitio de origen. Para extraer publicaciones de redes, convertir formatos y seleccionar la calidad, usa la aplicación de escritorio.
+La [app web](https://qaes-downloader.vercel.app/movil.html) también permite guardar hasta 12 enlaces locales. En iPhone abre Safari, pulsa **Compartir** y elige **Agregar a Inicio**. En Android usa el botón de instalación de Chrome.
 
 ## Tu primera descarga en Windows o Mac
 
@@ -45,9 +47,9 @@ La compatibilidad depende de [los sitios admitidos por yt-dlp](https://github.co
 
 Usa Python 3.14 en un entorno virtual e instala las dependencias con `python -m pip install -r requirements.txt`. Ejecuta `python app.py`. Para ejecutar desde el código fuente, instala FFmpeg con ffprobe y Deno en el PATH o colócalos en `build/tools/`.
 
-- **Pruebas**. Instala `imageio-ffmpeg==0.8.2` y ejecuta `python -m unittest -v tests.test_media` y `python -m tests.window`. Se usa un clip sintético local.
+- **Pruebas**. Instala `imageio-ffmpeg==0.8.2` y ejecuta `python -m unittest -v tests.test_media tests.test_phone` y `python -m tests.window`. Se usa un clip sintético local.
 - **Instaladores**. Primero ejecuta el flujo [FFmpeg](.github/workflows/codecs.yml) en GitHub Actions. Luego indica su identificador de ejecución en el flujo [Desktop](.github/workflows/desktop.yml). Se crea y prueba cada instalador en su sistema. Los scripts locales son `build-windows.ps1` (Inno Setup 6) y `build_app.py` (macOS con dmgbuild). Consulta las versiones de las herramientas en el flujo.
-- **Licencias**. El código de QaesDownloader usa la [licencia MIT](LICENSE). Las dependencias conservan sus propias licencias. Cada paquete incluye una carpeta Licencias. El [código fuente de FFmpeg y sus bibliotecas](https://github.com/qaesholding/qaes-downloader/releases/download/v1.1.0/FFmpeg-sources.zip) incluye la receta de compilación de esta versión.
+- **Licencias**. El código de QaesDownloader usa la [licencia MIT](LICENSE). Las dependencias conservan sus propias licencias. Cada paquete incluye una carpeta Licencias. El [código fuente de FFmpeg y sus bibliotecas](https://github.com/qaesholding/qaes-downloader/releases/download/v1.2.0/FFmpeg-sources.zip) incluye la receta de compilación de esta versión.
 
 ## Página de descarga
 

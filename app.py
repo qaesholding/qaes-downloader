@@ -1,6 +1,10 @@
 """QaesDownloader desktop app. Hecho por QAES."""
 from __future__ import annotations
 
+if __name__ == "__main__":
+    import multiprocessing
+    multiprocessing.freeze_support()
+
 import base64
 import hashlib
 import os
@@ -17,8 +21,9 @@ import webview
 
 from media import QUALITIES, Cancelled, MediaError, download_media, inspect_video
 from storage import Library, publish_video
+from phone import PhoneServer
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 REPOSITORY = "https://github.com/qaesholding/qaes-downloader"
 WEB = Path(__file__).parent / "web"
 
@@ -61,6 +66,8 @@ class Desktop:
         self._progress = 0
         self._closing = False
         self._window = None
+        self._phone = PhoneServer()
+        self._phone_lock = threading.Lock()
 
     def state(self):
         return {
@@ -123,8 +130,23 @@ class Desktop:
     def cancel(self):
         self._cancel.set()
 
+    def start_phone(self):
+        with self._phone_lock:
+            if self._closing:
+                return None
+            try:
+                return self._phone.start()
+            except Exception:
+                self._phone.stop()
+                raise MediaError("Conecta tu equipo a una red Wi-Fi privada e inténtalo de nuevo.") from None
+
+    def stop_phone(self):
+        with self._phone_lock:
+            self._phone.stop()
+
     def _on_closing(self):
         self._closing = True
+        self.stop_phone()
         if self._busy.locked():
             self.cancel()
             return False

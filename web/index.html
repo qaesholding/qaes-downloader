@@ -10,6 +10,7 @@
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
+ <symbol id="phone" viewBox="0 0 24 24"><rect x="5.5" y="2" width="13" height="20" rx="3"/><path d="M10 18.5h4"/></symbol>
  <symbol id="link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.8 1.8M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.8-1.8"/></symbol>
  <symbol id="paste" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="5" rx="1.8"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/></symbol>
  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
@@ -30,8 +31,10 @@
 <header>
  <div class="wrap bar">
   <div class="logo"><img src="brand.svg" width="42" height="42" alt="">Qaes<span>Downloader</span></div>
+  <span class="freeNote">0 anuncios · Todo gratis</span>
   <div class="tools">
    <div class="status" id="status"><i></i><span>Conectado</span></div>
+   <button id="phoneBtn"><svg><use href="#phone"/></svg>Celular</button>
    <button id="theme" class="icon" aria-label="Activar modo oscuro" title="Activar modo oscuro"><svg><use href="#moon"/></svg></button>
    <button id="helpBtn" aria-label="Ayuda"><svg><use href="#help"/></svg>Ayuda</button>
   </div>
@@ -109,6 +112,21 @@
 <footer class="wrap">
  <button class="credit" id="credit" title="Ver el proyecto en GitHub">Hecho por <img src="qaes.png" alt="QAES"></button>
 </footer>
+<dialog id="phoneDialog" aria-labelledby="phoneHeading">
+ <div class="sectionHead"><h2 id="phoneHeading">Conecta tu celular</h2><button class="icon dismiss" aria-label="Cerrar"><svg><use href="#close"/></svg></button></div>
+ <div id="phoneWelcome">
+  <p>Conecta ambos equipos a la misma red Wi-Fi privada. El celular usará esta computadora para preparar el archivo y guardarlo en tu teléfono.</p>
+  <p>Se abrirá una conexión local sin cifrar mientras esta ventana esté abierta. Usa una red de confianza y no compartas el código QR.</p>
+  <div class="dialogButtons"><button class="primary" id="phoneStart">Mostrar código QR</button></div>
+ </div>
+ <div id="phonePair" hidden>
+  <img id="phoneQr" alt="Código QR de conexión temporal" width="220" height="220">
+  <p>Escanea con la cámara del celular, abre el enlace y pega la URL de la publicación. Elige MP4 o MP3, la calidad y descarga.</p>
+  <p class="path">Deja abierta esta ventana hasta guardar el archivo en el celular. Si el código caduca, cierra y vuelve a conectar.</p>
+  <div class="dialogButtons"><button class="outline dismiss">Desconectar</button></div>
+ </div>
+ <p id="phoneError" role="alert" hidden></p>
+</dialog>
 <dialog id="helpDialog">
  <div class="sectionHead"><h2>Cómo descargar</h2><button class="icon dismiss" aria-label="Cerrar"><svg><use href="#close"/></svg></button></div>
  <ol>

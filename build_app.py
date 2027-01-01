@@ -62,7 +62,7 @@ def notices():
     for name in ("README.md", "LICENSE"):
         shutil.copy(ROOT / name, NOTICES)
     dependencies = {
-        "yt-dlp", "yt-dlp-ejs", "certifi", "brotli", "pyinstaller", "pywebview", "pyperclip",
+        "yt-dlp", "yt-dlp-ejs", "certifi", "brotli", "pyinstaller", "pywebview", "pyperclip", "segno",
         "pythonnet", "typing-extensions", "clr-loader", "cffi", "pycparser", "proxy-tools", "bottle",
     }
     sources = [
@@ -134,6 +134,7 @@ def build():
         for key, value in {
             "CFBundleShortVersionString": VERSION, "CFBundleVersion": VERSION,
             "NSHumanReadableCopyright": "Hecho por QAES", "LSMinimumSystemVersion": "13.0",
+            "NSLocalNetworkUsageDescription": "Conecta el celular por Wi-Fi para guardar las descargas en él.",
             "NSDownloadsFolderUsageDescription": "QaesDownloader guarda los archivos que elijas en Descargas.",
         }.items():
             subprocess.run(["plutil", "-replace", key, "-string", value, plist], check=True)
