@@ -106,7 +106,7 @@
     .action:active {transform: translateY(1px)}
     fieldset[disabled] button, fieldset[disabled] select {opacity: .66}
     .card {border-radius: 16px; background: var(--panel); padding: 17px; margin-top: 17px; font-size: 14px; box-shadow: 0 4px 14px #301b6809}
-    .card button {background: var(--soft); color: var(--accent); width: 100%; margin-top: 12px}
+    .card button:not(.action), #save.secondary {background: var(--soft); color: var(--accent); width: 100%; margin-top: 12px}
     #error {color: var(--error)}
     #percent {font-weight: 750; font-variant-numeric: tabular-nums; color: var(--accent)}
     progress {width: 100%; display: block; height: 9px; border-radius: 6px; appearance: none; -webkit-appearance: none; background: var(--soft); border: 0; margin: 13px 0 3px; accent-color: var(--accent)}
@@ -117,6 +117,9 @@
     #result h2 svg {color: #16b180}
     #name {font-size: 13px; margin-top: 7px}
     #result .action {font-size: 15px}
+    #save.secondary {min-height: 46px; box-shadow: none}
+    #photos:disabled {opacity: .7}
+    #photos:not([hidden]) ~ #another {background: none; color: var(--text); margin-top: 5px}
     #saveTip {margin-top: 12px; font-size: 13px}
     .note {display: flex; gap: 13px; align-items: flex-start; padding: 6px 4px}
     .note svg {width: 40px; height: 40px; background: var(--soft); padding: 9px; border-radius: 13px; color: var(--accent)}
@@ -230,11 +233,15 @@
           Archivo listo
         </h2>
         <p id="name" dir="auto"></p>
+        <button type="button" class="action" id="photos" hidden>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="M4 18l4-4 2.5 2.5L16 11l5 5"/></svg>
+          Guardar en Fotos
+        </button>
         <a class="action" id="save" rel="noreferrer" download>
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></svg>
-          Guardar en el celular
+          <span id="saveLabel">Guardar en el celular</span>
         </a>
-        <p id="saveTip">En iPhone, si se abre el archivo, toca <b>Compartir</b> y luego <b>Guardar en Archivos</b>.</p>
+        <p id="saveTip" role="status"></p>
         <button id="another">Descargar otro</button>
       </div>
     </section>
@@ -256,7 +263,15 @@
       const quality = $('quality')
       const key = 'qaes-phone-session'
       let token = location.hash.slice(1)
-      if (location.hash) history.replaceState(null, '', location.pathname)
+      let options = new URLSearchParams()
+      if (location.hash) {
+        history.replaceState(null, '', location.pathname)
+        const index = token.indexOf('?')
+        if (index !== -1) {
+          options = new URLSearchParams(token.slice(index + 1))
+          token = token.slice(0, index)
+        }
+      }
       try {
         if (token) sessionStorage.setItem(key, token)
         else token = sessionStorage.getItem(key)
@@ -305,6 +320,8 @@
         $('cancel').disabled = state !== 'running'
         $('result').hidden = state !== 'ready'
         if (state !== 'ready') {
+          stopTransfer?.()
+          $('photos').onclick = null
           $('save').removeAttribute('href')
           $('save').removeAttribute('download')
           $('name').textContent = ''
@@ -331,6 +348,83 @@
         if ($('stage').textContent !== label) $('stage').textContent = label
       }
 
+      const photoOrigin = 'https://qaes-downloader.vercel.app'
+      const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent)
+        || (/Mac/i.test(navigator.platform) && navigator.maxTouchPoints > 1)
+      const fallback = 'No se pudo abrir Fotos. Usa Descargar archivo y luego Compartir → Guardar video.'
+      let stopTransfer
+
+      // Only the trusted helper receives the video, via structured clone between tabs.
+      // Its URL and the generic filename carry neither the LAN token nor the source URL.
+      function sendToPhotos(path) {
+        if (stopTransfer || phase !== 'ready' || !ios) return
+        const nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+          n => n.toString(16).padStart(2, '0')).join('')
+        const controller = new AbortController()
+        let child, ready = false, packet, watch, timeout
+
+        function stop(message = fallback) {
+          clearInterval(watch)
+          clearTimeout(timeout)
+          window.removeEventListener('message', receive)
+          controller.abort()
+          packet = null
+          stopTransfer = null
+          $('photos').disabled = false
+          $('saveTip').textContent = message
+        }
+
+        function deliver() {
+          if (!ready || !packet) return
+          try {
+            child.postMessage(packet, photoOrigin)
+            if (packet.type === 'qaes-file') return stop('En la otra pestaña, toca Compartir y elige Guardar video.')
+          } catch {
+            try { child.postMessage({type: 'qaes-error', nonce}, photoOrigin) } catch {}
+          }
+          stop()
+        }
+
+        function receive(event) {
+          if (!child || event.origin !== photoOrigin || event.source !== child ||
+              event.data?.type !== 'qaes-ready' || event.data.nonce !== nonce) return
+          ready = true
+          clearTimeout(timeout)
+          deliver()
+        }
+
+        window.addEventListener('message', receive)
+        try {
+          child = window.open(photoOrigin + '/guardar.html#' + nonce, '_blank')
+        } catch {
+          return stop()
+        }
+        if (!child) return stop('Permite abrir otra pestaña o usa Descargar archivo.')
+        stopTransfer = stop
+        $('photos').disabled = true
+        $('saveTip').textContent = 'Preparando el video. Mantén abiertas las dos pestañas.'
+        watch = setInterval(() => { if (child.closed) stop() }, 1000)
+        timeout = setTimeout(() => stop(), 45000)
+
+        fetch(path, {
+          mode: 'same-origin', redirect: 'error', cache: 'no-store', credentials: 'omit',
+          signal: controller.signal
+        }).then(response => {
+          if (!response.ok) throw new Error('File unavailable')
+          return response.blob()
+        }).then(blob => {
+          if (!blob.size) throw new Error('Empty video')
+          const file = new File([blob], 'QaesDownloader.mp4', {type: 'video/mp4'})
+          packet = {type: 'qaes-file', nonce, file}
+        }).catch(() => {
+          packet = {type: 'qaes-error', nonce}
+        }).finally(() => {
+          if (!controller.signal.aborted) deliver()
+        })
+      }
+
+      window.addEventListener('pagehide', () => stopTransfer?.())
+
       function result(data) {
         if (typeof data.file !== 'string' || !/^\/file\/[a-zA-Z0-9_-]+\.(mp4|mp3)$/.test(data.file)) {
           show('error', 'No se recibió un archivo válido. Vuelve a intentarlo.')
@@ -344,6 +438,15 @@
         $('save').download = name
         $('save').setAttribute('href', data.file)
         $('name').textContent = name
+        const photos = ios && ext === '.mp4'
+        $('photos').hidden = !photos
+        $('photos').onclick = photos ? () => sendToPhotos(data.file) : null
+        $('save').classList.toggle('secondary', photos)
+        $('saveLabel').textContent = photos ? 'Descargar archivo' : 'Guardar en el celular'
+        $('saveTip').textContent = photos
+          ? 'Se abrirá otra pestaña. Toca Compartir y elige Guardar video para añadirlo a Fotos.'
+          : ios ? 'Si se abre el archivo, toca Compartir y luego Guardar en Archivos.'
+          : 'Busca el archivo en la carpeta Descargas de tu celular.'
         show('ready')
       }
 
@@ -373,7 +476,9 @@
             return
           }
           if (action !== 'status') return sync()
-          if (data.state === 'ready') return result(data)
+          const prefilled = pendingLink
+          pendingLink = false
+          if (data.state === 'ready') return prefilled ? show('idle') : result(data)
           if (data.state === 'idle') return show('idle')
           if (data.state !== 'running') throw new Error('Invalid status')
           progress(phase === 'canceling' ? 'canceling' : 'running', data.progress)
@@ -423,6 +528,7 @@
           input.focus()
           return
         }
+        pendingLink = false
         input.blur()
         progress('starting')
         sync('download', {url: url.href, format, quality: Number(quality.value)})
@@ -443,8 +549,14 @@
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden && ['running', 'canceling', 'offline'].includes(phase)) sync()
       })
-      if (/Android/i.test(navigator.userAgent)) $('saveTip').textContent = 'Busca el archivo en la carpeta Descargas de tu celular.'
-      choose('mp4')
+      const kind = options.get('format') === 'mp3' ? 'mp3' : 'mp4'
+      const size = Number(options.get('quality'))
+      if (choices[kind].includes(size)) preferred[kind] = size
+      const link = options.get('url') || ''
+      let pendingLink = link.length <= input.maxLength && /^https?:\/\/[^\s\\]+$/i.test(link)
+      if (pendingLink) input.value = link
+      options = null
+      choose(kind)
       changed()
       sync()
     })()
