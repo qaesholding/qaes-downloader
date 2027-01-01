@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import atexit
 from collections import deque
+from datetime import UTC, datetime
 from http import HTTPStatus
 import json
 import multiprocessing
@@ -29,6 +30,63 @@ MAX_SECONDS = 12 * 60
 LIFETIME = 10 * 60
 MIN_FREE = 128 * 1024 * 1024
 CTX = multiprocessing.get_context("spawn")
+
+
+class Paused(Exception):
+    """A deployment-level cost guard stopped this request."""
+
+
+class TrafficBudget:
+    """Monthly reservations for one server process. Never track user information."""
+
+    def __init__(self, path=None, clock=None):
+        self.path = path
+        self.clock = clock or (lambda: datetime.now(UTC))
+        limit = os.environ.get("QAES_MONTHLY_GB", "35")
+        if limit != "off" and not re.fullmatch(r"[0-9]{1,6}", limit):
+            raise ValueError("QAES_MONTHLY_GB must be an integer or off")
+        self.limit = None if limit == "off" else int(limit) * 1_000_000_000
+        cutoff = os.environ.get("QAES_STOP_UTC", "")
+        self.stop_at = datetime.strptime(cutoff, "%Y-%m-%d").replace(tzinfo=UTC) if cutoff else None
+        self.lock = threading.Lock()
+        self.month = self.clock().strftime("%Y-%m")
+        self.used = 0
+        if path and path.exists():
+            saved = json.loads(path.read_text(encoding="ascii"))
+            datetime.strptime(saved["month"], "%Y-%m")
+            if type(saved["used"]) is not int or saved["used"] < 0:
+                raise ValueError("Invalid traffic counter")
+            self.month, self.used = saved["month"], saved["used"]
+
+    def stopped(self):
+        return self.stop_at is not None and self.clock() >= self.stop_at
+
+    def reserve(self, length=0):
+        """Check availability or reserve an entire transfer before sending HTTP headers."""
+        with self.lock:
+            if self.stopped():
+                raise Paused("El servicio móvil está en pausa. Puedes usar la app de escritorio.")
+            month = self.clock().strftime("%Y-%m")
+            if month > self.month:
+                self.month, self.used = month, 0
+            if self.limit is None:
+                return
+            if self.used >= self.limit or self.used + length > self.limit:
+                raise Paused("No queda suficiente tráfico mensual. Prueba con la app de escritorio.")
+            if not length:
+                return
+            if self.path:
+                # Persist before sending bytes so a process restart cannot free spent traffic.
+                temporary = self.path.with_suffix(".tmp")
+                try:
+                    with temporary.open("w", encoding="ascii") as stream:
+                        json.dump({"month": self.month, "used": self.used + length}, stream)
+                        stream.flush()
+                        os.fsync(stream.fileno())
+                    temporary.replace(self.path)
+                except OSError:
+                    raise Paused("No se pudo reservar la descarga. Inténtalo más tarde.") from None
+            self.used += length
 
 
 class Job:
@@ -82,7 +140,8 @@ def terminate(child):
 
 
 class Service:
-    def __init__(self, target=worker):
+    def __init__(self, target=worker, budget=None):
+        self.budget = budget or TrafficBudget()
         self.target = target
         self.jobs = {}
         self.lock = threading.RLock()
@@ -133,6 +192,7 @@ class Service:
     def submit(self, args, addr):
         self.reap()
         with self.lock:
+            self.budget.reserve()
             if self.stopping.is_set() or len(self.jobs) >= 10 or self.task and self.task.is_alive():
                 return None
             if not self.allowed(addr, submit=True) or shutil.disk_usage(tempfile.gettempdir()).free < MIN_FREE:
@@ -155,6 +215,9 @@ class Service:
                 deadline = time.monotonic() + MAX_SECONDS
                 try:
                     while not job.cancel.is_set():
+                        if self.budget.stopped():
+                            result = ("error", "El servicio móvil está en pausa. Usa la app de escritorio.")
+                            break
                         if time.monotonic() > deadline or shutil.disk_usage(job.directory.name).free < MIN_FREE:
                             break
                         if reader.poll(0.25):
@@ -198,6 +261,10 @@ class Service:
                 headers.append(("Content-Range", f"bytes {start}-{end}/{size}"))
             if env["REQUEST_METHOD"] == "HEAD":
                 return respond(206 if header else 200, None, headers)
+            try:
+                self.budget.reserve(length)
+            except Paused as error:
+                return respond(503, {"error": str(error)})
             source = job.path.open("rb")
             source.seek(start)
             job.readers += 1
@@ -205,7 +272,7 @@ class Service:
         def blocks():
             remaining = length
             try:
-                while remaining > 0 and not job.cancel.is_set():
+                while remaining > 0 and not job.cancel.is_set() and not self.budget.stopped():
                     block = source.read(min(256 * 1024, remaining))
                     if not block:
                         break
@@ -269,6 +336,8 @@ class Service:
                 return respond(400, {"error": "Solicitud inválida."})
             try:
                 key = self.submit(args, addr)
+            except Paused as error:
+                return respond(503, {"error": str(error)})
             except OSError:
                 key = None
             if not key:
@@ -294,7 +363,7 @@ class Service:
 def main():
     from waitress import serve
 
-    service = Service()
+    service = Service(budget=TrafficBudget(Path(tempfile.gettempdir()) / "qaes-traffic.json"))
     atexit.register(service.close)
     signal.signal(signal.SIGTERM, sys_exit)
     settings = {}

@@ -1,15 +1,22 @@
 """Run with python -m unittest -v cloud.test_cloud; no Internet or LAN required."""
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
 import io
 import json
+import os
 from pathlib import Path
+import subprocess
+import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
 from cloud import policy
-from cloud.server import ORIGIN, Service
-from media import MediaError
+from cloud.server import ORIGIN, Paused, Service, TrafficBudget
+from media import MediaError, tool
+from phone import _guard
 
 EXAMPLE = {"url": "https://youtu.be/AbCdEf1_2-3?tracking=ignored", "format": "mp4", "quality": 720}
 
@@ -124,6 +131,72 @@ class CloudTests(unittest.TestCase):
         self.server.reap()
         self.assertFalse(folder.exists())
         self.assertEqual(self.request(path)[0]["status"], 404)
+
+    @patch.dict(os.environ, {"QAES_MONTHLY_GB": "35", "QAES_STOP_UTC": ""})
+    def test_reserve_ranges_before_transmission(self):
+        self.server.budget = TrafficBudget()
+        budget = self.server.budget
+        self.assertEqual(budget.limit, 35_000_000_000)
+        _, data = self.request("/api/download", "POST", payload=EXAMPLE)
+        self.server.task.join(15)
+        _, status = self.request("/api/status", job=data["job"])
+        path = status["file"]
+        budget.used = budget.limit - 4
+        self.assertEqual(self.request(path, "HEAD", origin=None)[0]["status"], 200)
+        self.assertEqual(self.request(path, origin=None)[0]["status"], 503)
+        self.assertEqual(self.request(path, start="bytes=-5")[0]["status"], 503)
+        self.assertEqual(budget.used, budget.limit - 4)
+        self.assertEqual(self.request(path, start="bytes=-4")[0]["status"], 206)
+        self.assertEqual(budget.used, budget.limit)
+        self.assertEqual(self.request(path, start="bytes=-1")[0]["status"], 503)
+        self.assertEqual(self.request("/api/download", "POST", payload=EXAMPLE)[0]["status"], 503)
+
+    @patch.dict(os.environ, {"QAES_MONTHLY_GB": "1", "QAES_STOP_UTC": "2027-03-29"})
+    def test_month_reset_restart_and_concurrent_reservations(self):
+        now = datetime(2027, 2, 28, 23, 59, tzinfo=UTC)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "total.json"
+            budget = TrafficBudget(path, lambda: now)
+            def reserve(_):
+                try:
+                    budget.reserve(600_000_000)
+                    return True
+                except Paused:
+                    return False
+            with ThreadPoolExecutor(4) as pool:
+                self.assertEqual(sum(pool.map(reserve, range(4))), 1)
+            budget = TrafficBudget(path, lambda: now)
+            self.assertEqual(budget.used, 600_000_000)
+            with self.assertRaises(Paused):
+                budget.reserve(500_000_000)
+            now = datetime(2027, 3, 1, tzinfo=UTC)
+            budget.reserve(20)
+            self.assertEqual(budget.used, 20)
+            now = datetime(2027, 3, 29, tzinfo=UTC)
+            self.server.budget = budget
+            with self.assertRaises(Paused):
+                budget.reserve(1)
+            self.assertEqual(self.request("/api/download", "POST", payload=EXAMPLE)[0]["status"], 503)
+            self.assertEqual(self.request("/healthz", origin=None)[0]["status"], 200)
+            self.assertIsNone(self.server.task)
+
+    def test_deno_permissions(self):
+        from yt_dlp.extractor.youtube.jsc._builtin.deno import DenoJCP
+
+        deno = tool("deno")
+        cmd = [deno or "deno", "run", *DenoJCP._DENO_BASE_OPTIONS, "--no-npm", "--cached-only", "-"]
+        event = "subprocess.Popen"
+        _guard(event, (cmd[0], cmd))
+        policy.check_network("youtube", event, (cmd[0], cmd))
+        for flag in ("--allow-net", "--allow-read", "-A", "--unsafely-ignore-certificate-errors"):
+            with self.assertRaises(PermissionError):
+                policy.check_network("youtube", event, (cmd[0], [*cmd, flag]))
+        if deno:
+            with tempfile.TemporaryDirectory() as folder:
+                result = subprocess.run(cmd, input="console.log(7 * 6)", capture_output=True,
+                                        text=True, check=True, timeout=20,
+                                        env={**os.environ, "DENO_DIR": folder, "DENO_NO_UPDATE_CHECK": "1"})
+                self.assertEqual(result.stdout.strip(), "42")
 
     def test_busy_cancel(self):
         self.server.target = _slow

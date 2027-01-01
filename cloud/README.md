@@ -24,3 +24,13 @@ Si el proxy tiene IP fija y **reemplaza** las cabeceras de reenvío del cliente,
 - Una vez preparado, el archivo está disponible durante 10 minutos. Las descargas iniciadas pueden terminar. Los resultados y los datos de las tareas son temporales y se pierden al reiniciar la instancia.
 - No hay un límite fijo de 80 MB. El espacio, la memoria y el plazo de ejecución del servidor pueden limitar la descarga.
 - Para ejecutar las pruebas sin tráfico externo, instala las dependencias de [requirements.txt](requirements.txt) y ejecuta `python -m unittest -v cloud.test_cloud` desde la raíz. Las pruebas usan archivos sintéticos.
+
+## Protección del tráfico y pausa programada
+
+- `QAES_MONTHLY_GB` limita el conjunto de archivos enviados por **una instancia** durante cada mes calendario UTC. El valor predeterminado es `35` (35 000 000 000 bytes). Elige un número entero de GB, `0` para pausar las descargas o `off` para desactivar el límite. No existe un máximo fijo por archivo.
+- Cada petición GET de un archivo reserva todos sus bytes antes de emitir la respuesta. Una petición Range válida reserva únicamente su intervalo. Los reintentos y las descargas interrumpidas conservan su reserva. HEAD y los intervalos inválidos no consumen cuota. Si faltan bytes para la transferencia, la API responde con HTTP 503.
+- El contador solo guarda el mes y el total reservado en `/tmp/qaes-traffic.json`. Sobrevive al reinicio del proceso si se conserva el archivo. Se reinicia al destruir el contenedor, reemplazarlo o borrar el archivo. Un nuevo despliegue y cada réplica tienen su propio contador. Ajusta la variable al tráfico disponible antes de reemplazar la instancia.
+- El contador excluye el tráfico de la API, los encabezados, otras aplicaciones y los gastos de infraestructura del proveedor. Puede haber diferencias con el ciclo de facturación y el total real. Revisa también el uso global en el panel de alojamiento.
+- `QAES_STOP_UTC` es opcional. Con `QAES_STOP_UTC=2027-03-29` se detienen las nuevas descargas, los trabajos y el envío de archivos a partir del 29 de marzo de 2027 a las 00:00 UTC. Sin esta variable, no hay fecha de pausa. La ruta `/healthz` sigue respondiendo para evitar reinicios automáticos.
+
+**La pausa no elimina el servidor.** El cargo base del alojamiento sigue vigente mientras se mantengan los recursos facturables. Para dejar de pagarlos, da de baja los recursos en el panel del proveedor y confirma que el cargo haya cesado.
