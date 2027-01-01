@@ -61,6 +61,7 @@ jobs:
       - name: Check UI and verify the saved Gallery and Music media
         timeout-minutes: 7
         run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
           adb start-server
           "$ANDROID_HOME/emulator/emulator" -avd qaes -no-window -noaudio -no-boot-anim \
             -no-snapshot -gpu swiftshader -cores 2 -memory 2048 \
