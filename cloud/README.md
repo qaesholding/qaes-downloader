@@ -1,0 +1,26 @@
+# Servicio móvil de QaesDownloader
+
+Este servicio procesa publicaciones públicas en una sola instancia. La app móvil puede usarlo desde https://qaes-downloader.vercel.app. El motor se basa en el mismo código que Windows y Mac. Una publicación puede fallar si exige inicio de sesión, tiene restricciones regionales o la plataforma rechaza la conexión del servidor.
+
+## Instalación del servidor
+
+Construye la imagen a partir de la raíz del repositorio con BuildKit y el Dockerfile incluido. Usa un entorno Linux amd64 o arm64. Para probar solo en el mismo equipo, ejecuta estos comandos desde una copia limpia del repositorio.
+
+```sh
+docker build -t qaes-cloud .
+docker run --rm -p 127.0.0.1:8080:8080 --cpus=1 --memory=768m --pids-limit=96 --cap-drop=ALL --security-opt=no-new-privileges qaes-cloud
+```
+
+En un alojamiento web, configura una única réplica con HTTPS obligatorio delante del contenedor. El puerto interno se obtiene de `PORT` y por defecto es 8080. La ruta de comprobación es `GET /healthz`. No se necesitan claves ni cookies de usuarios. Asigna disco temporal suficiente en `/tmp` para los archivos originales, la conversión y el resultado.
+
+El proxy debe transmitir los archivos por bloques sin almacenarlos en caché. Desactiva los registros de las rutas privadas de archivos, de las cabeceras de autorización y de los cuerpos de las solicitudes. Los enlaces de archivo y los identificadores de tarea dan acceso temporal a quien los posea. No los publiques.
+
+Si el proxy tiene IP fija y **reemplaza** las cabeceras de reenvío del cliente, puedes indicar su dirección en `TRUSTED_PROXY`. En otro caso, deja la variable sin definir. Se conserva el límite global y los clientes de ese proxy compartirán el límite por IP. Se recomienda bloquear el acceso de salida de los contenedores a las redes internas, los servicios de metadatos y los puertos distintos de DNS y HTTPS.
+
+## Funcionamiento
+
+- El servicio solo acepta rutas de publicaciones de las plataformas incluidas en [policy.py](policy.py). Filtra los destinos de red del proceso de descarga y restringe el origen del navegador. El origen por sí solo no identifica a un usuario.
+- Procesa una tarea a la vez, con un plazo máximo de 12 minutos. Admite hasta 8 solicitudes de descarga por dirección y 32 en total cada 10 minutos. Al saturarse devuelve HTTP 429.
+- Una vez preparado, el archivo está disponible durante 10 minutos. Las descargas iniciadas pueden terminar. Los resultados y los datos de las tareas son temporales y se pierden al reiniciar la instancia.
+- No hay un límite fijo de 80 MB. El espacio, la memoria y el plazo de ejecución del servidor pueden limitar la descarga.
+- Para ejecutar las pruebas sin tráfico externo, instala las dependencias de [requirements.txt](requirements.txt) y ejecuta `python -m unittest -v cloud.test_cloud` desde la raíz. Las pruebas usan archivos sintéticos.

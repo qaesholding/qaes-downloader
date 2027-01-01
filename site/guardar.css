@@ -1,0 +1,73 @@
+body {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+header {
+  padding-top: env(safe-area-inset-top);
+}
+.wrap {
+  max-width: 460px;
+}
+.logo {
+  height: 68px;
+  margin: auto;
+  font-size: 22px;
+}
+.hero {
+  display: block;
+  text-align: center;
+  padding: 32px 22px 14px;
+  background: linear-gradient(155deg, #f1edff, #e1d7ff);
+}
+.mark {
+  width: 64px;
+  height: 64px;
+  filter: drop-shadow(0 6px 10px #5533ec17);
+}
+h1 {
+  font-size: clamp(25px, 7vw, 34px);
+  margin: 12px 0;
+}
+p {
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.6;
+}
+#fileName {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  margin-top: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.cta {
+  min-height: 52px;
+  width: 100%;
+  height: auto;
+  margin-top: 12px;
+  padding: 10px;
+  border-radius: 14px;
+}
+#share {
+  background: var(--button);
+  color: white;
+}
+#share:disabled {
+  opacity: 0.65;
+}
+#save, #back {
+  color: #5027cc;
+}
+#back {
+  padding: 14px 4px;
+  font-weight: 700;
+  font-size: 14px;
+  margin-top: 5px;
+}
+.note {
+  text-align: center;
+  margin: 20px 18px 0;
+  font-size: 13px;
+}
+footer {
+  justify-content: center;
+}

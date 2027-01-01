@@ -1,0 +1,10 @@
+*
+!Dockerfile
+!media.py
+!phone.py
+!cloud/
+cloud/*
+!cloud/__init__.py
+!cloud/server.py
+!cloud/policy.py
+!cloud/requirements.txt
