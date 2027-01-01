@@ -21,7 +21,7 @@ El texto del portapapeles se lee al tocar **Pegar**. La interfaz local funciona 
 
 En Linux, instala Python 3.10+, JDK 17 y Android SDK Platform 35 con Build Tools 35.0.0. Define `ANDROID_HOME` y ejecuta `python android/build.py` en la raíz del repositorio. Se verifican las sumas SHA-256 de yt-dlp 2026.12.12 y de los paquetes Maven library y ffmpeg 0.18.1. Se reutilizan el motor de escritorio y las imágenes del proyecto. La carpeta `android/build/` está excluida de Git.
 
-El flujo [Android](../.github/workflows/android.yml) crea un único artefacto ARM64 sin firma para que el responsable de la publicación lo firme con su clave privada. Las actualizaciones deben conservar el identificador y la clave de firma. La compilación separada de prueba usa Android en un emulador x86_64 con una clave temporal. Valida la ventana, las opciones de calidad, el motor local, la conversión de un clip sintético y el archivo final guardado en MediaStore. No se distribuye ese APK de prueba.
+El flujo [Android](../.github/workflows/android.yml) crea un único artefacto ARM64 sin firma para que el responsable de la publicación lo firme con su clave privada. Las actualizaciones deben conservar el identificador y la clave de firma. La compilación separada de prueba usa Android en un emulador x86_64 con una clave temporal. Android Instrumentation valida directamente el motor local, la conversión de un clip sintético a 240p y 192 kbps y la publicación de ambos resultados en Galería y Música mediante MediaStore. La interfaz se comprueba por separado. No se distribuye ese APK de prueba.
 
 ## Licencias
 

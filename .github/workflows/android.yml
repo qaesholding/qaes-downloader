@@ -33,7 +33,7 @@ jobs:
           compression-level: 0
 
   test:
-    name: Verify UI, MP4, MP3 and MediaStore in emulator
+    name: Verify MP4, MP3 and MediaStore in headless emulator
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
@@ -65,13 +65,13 @@ jobs:
           printf 'avd.ini.encoding=UTF-8\npath=%s/qaes.avd\ntarget=android-34\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/qaes.ini"
           "$ANDROID_HOME/emulator/emulator" -list-avds
           echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
-      - name: Check UI and verify the saved Gallery and Music media
+      - name: Check Gallery and Music via Android Instrumentation
         timeout-minutes: 7
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           adb start-server
           "$ANDROID_HOME/emulator/emulator" -avd qaes -no-window -noaudio -no-boot-anim \
-            -no-snapshot -gpu swiftshader -feature -Vulkan -cores 2 -memory 2560 \
+            -no-snapshot -gpu off -feature -Vulkan -cores 2 -memory 2560 \
             </dev/null >"$RUNNER_TEMP/emulator.log" 2>&1 &
           emulator=$!
           trap 'tail -50 "$RUNNER_TEMP/emulator.log"; timeout 5 adb emu kill || true' EXIT
@@ -81,6 +81,5 @@ jobs:
             sleep 2
           done
           test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
-          adb shell wm size 720x1280
           adb shell wm dismiss-keyguard
           bash android/check.sh

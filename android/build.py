@@ -97,8 +97,6 @@ def build(test):
     jar = home / "platforms/android-35/android.jar"
     shutil.copy(ROOT / "site/icon-192.png", out / "res/drawable/qaes.png")
     src = (HERE / "MainActivity.java").read_text(encoding="utf8")
-    if test:
-        src = src.replace("// TEST_HOOK", "Smoke.run(this, view);")
     activity = out / "src/MainActivity.java"
     activity.write_text(src, encoding="utf8")
     downloader = out / "src/Downloader.java"
@@ -110,6 +108,12 @@ def build(test):
     if test:
         sources.append(HERE / "Smoke.java")
     manifest = HERE / "AndroidManifest.xml"
+    if test:
+        template = manifest.read_text(encoding="utf8")
+        manifest = out / "AndroidManifest.xml"
+        manifest.write_text(template.replace("</manifest>",
+            '<instrumentation android:name=".Smoke" android:targetPackage="com.qaesholding.downloader"/>'
+            '</manifest>'), encoding="utf8")
     run(tools / "aapt2", "compile", "--dir", out / "res", "-o", out / "resources.zip")
     apk = out / "unaligned.apk"
     run(tools / "aapt2", "link", "-I", jar, "--manifest", manifest, "-o", apk, out / "resources.zip")

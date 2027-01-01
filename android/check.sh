@@ -19,16 +19,9 @@ adb reverse tcp:9484 tcp:9484
 adb push "$testdir/emulator-test.apk" /data/local/tmp/qaes.apk
 adb shell pm install -t /data/local/tmp/qaes.apk
 adb shell logcat -c
-adb shell logcat -s QAES_TEST AndroidRuntime chromium > "$testdir/device.log" 2>&1 &
-logger=$!
-trap 'cat "$testdir/device.log"; kill "$logger" "$server" || true' EXIT
-adb shell am start -W -n com.qaesholding.downloader/.MainActivity
-for _ in $(seq 1 65); do
-  kill -0 "$logger" || break
-  if grep -qE 'PASSED|FAILED|FATAL EXCEPTION' "$testdir/device.log"; then break; fi
-  sleep 2
-done
-grep -q PASSED "$testdir/device.log"
+trap 'timeout 5 adb shell logcat -d -s QAES_TEST AndroidRuntime || true; kill "$server" || true' EXIT
+timeout 135 adb shell am instrument -w com.qaesholding.downloader/.Smoke | tee "$testdir/results.log"
+grep -q 'qaes=PASSED' "$testdir/results.log"
 mkdir -p "$testdir/results"
 adb pull /sdcard/Movies/QaesDownloader/. "$testdir/results/"
 adb pull /sdcard/Music/QaesDownloader/. "$testdir/results/"
