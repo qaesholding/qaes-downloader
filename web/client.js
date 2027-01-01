@@ -476,9 +476,10 @@ async function start() {
       $('phoneStart').disabled = false
     }
   }
-  phone.onclose = async () => {
+  async function disconnectPhone() {
     $('phoneQr').removeAttribute('src')
     if (!pairing && !$('phonePair').hidden) {
+      $('phonePair').hidden = true
       $('phoneBtn').disabled = true
       try {
         await api.stop_phone()
@@ -487,9 +488,19 @@ async function start() {
       }
     }
   }
+  phone.oncancel = disconnectPhone
+  phone.onclose = () => {
+    if (!phone.open) disconnectPhone()
+  }
   $('helpBtn').onclick = () => $('helpDialog').showModal()
   $('credit').onclick = () => api.project()
-  document.querySelectorAll('.dismiss').forEach((btn) => (btn.onclick = () => btn.closest('dialog').close()))
+  document.querySelectorAll('.dismiss').forEach((btn) => {
+    btn.onclick = () => {
+      const current = btn.closest('dialog')
+      if (current === phone) disconnectPhone()
+      current.close()
+    }
+  })
   $('clearBtn').onclick = () => $('confirmDialog').showModal()
   $('confirmBtn').onclick = async () => {
     $('confirmDialog').close()

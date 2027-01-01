@@ -45,7 +45,7 @@ def main():
                 with patch("phone._lan_ip", return_value="127.0.0.1"):
                     window.run_js("document.querySelector('#phoneBtn').click();document.querySelector('#phoneStart').click()")
                     wait_for("document.querySelector('#phoneQr').naturalWidth > 0")
-                    window.run_js("document.querySelector('#phoneDialog').close()")
+                    window.run_js("document.querySelector('#phonePair .dismiss').click()")
                     wait_for("!document.querySelector('#phoneQr').hasAttribute('src') && !document.querySelector('#phoneBtn').disabled")
                 window.run_js("document.querySelector('#mp3').click()")
                 wait_for("document.querySelector('#quality').value === '192'")
