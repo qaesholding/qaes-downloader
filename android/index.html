@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; font-src data:; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>QaesDownloader</title>
+<style>
+@font-face {font-family:Jakarta;src:url(jakarta.woff2) format("woff2");font-weight:400 800}
+* {box-sizing:border-box}
+[hidden] {display:none!important}
+body {margin:0;background:#f8f9fd;color:#191831;font:500 15px/1.55 Jakarta,sans-serif}
+button,input,select {font:inherit;color:inherit;border:0;background:transparent;padding:0}
+button {font-weight:720;cursor:pointer;min-height:44px}
+button:disabled,input:disabled,select:disabled {opacity:.65}
+header {background:white;border-bottom:1px solid #e1e4f2;text-align:center;padding:14px}
+.brand {display:flex;align-items:center;justify-content:center;font-weight:800;font-size:23px;letter-spacing:-1px}
+.brand img {margin-right:7px}
+.brand span,h1 span,header b {color:#6539ec}
+header b {font-size:13px}
+main {max-width:570px;margin:18px auto;padding:0 16px}
+section {border:1px solid #e2dcfa;border-radius:24px;padding:19px 17px;background:linear-gradient(165deg,#dbd0ff,#eeeaff 46%,#ede9ff)}
+.social {display:block;width:min(47%,196px);margin:-12px auto 3px}
+h1 {font-size:clamp(25px,7.1vw,37px);letter-spacing:-.055em;text-align:center;margin:0;line-height:1.22;font-weight:800}
+p {margin:10px 0 0;color:#545672;font-size:14px}
+section>p {text-align:center}
+.input,.options,.switch,.select,footer {display:flex;align-items:center}
+.input {background:white;box-shadow:0 3px 10px #431b8012;padding:6px;border-radius:14px;margin:18px 0 12px}
+input {min-width:0;flex:1;padding:0 8px;font-size:16px}
+.input button {padding:0 12px;background:#f0ebff;color:#6037de;border-radius:10px;font-size:14px}
+.options {gap:8px}
+.switch,.select {border-radius:13px;padding:4px;flex:1;background:#faf9ffde;min-width:0;height:51px}
+.switch {flex:1.2}
+.switch button {flex:1;font-size:14px;border-radius:10px;color:#505675}
+.switch button[aria-pressed=true] {color:#6539ec;background:white;box-shadow:0 1px 5px #4320801f}
+select {width:100%;padding:0 3px;font-size:14px;font-weight:700;height:44px}
+#submit,#open {color:white;background:linear-gradient(115deg,#794bff,#5e32e2);border-radius:14px;box-shadow:0 5px 14px #6039bd22;margin-top:13px;height:53px;width:100%;font-size:16px}
+#open {background:white;color:#5f31dc}
+progress {width:100%;accent-color:#6539ec;height:11px;margin-top:16px}
+#status {font-weight:650;color:#4727aa;overflow-wrap:anywhere}
+#cancel {width:100%;color:#6036cb}
+aside {padding:15px 5px}
+aside p {margin:0;font-size:13px}
+footer {justify-content:space-between;font-size:13px;border-top:1px solid #e2e3f1;color:#515575;padding-top:9px}
+footer img {width:67px;vertical-align:middle;margin-left:5px;filter:brightness(0) saturate(100%) invert(12%) sepia(18%) saturate(1105%) hue-rotate(205deg)}
+@media(max-height:735px){.social{width:100px}section{padding-top:14px}header{padding:9px}main{margin:12px auto}}
+@media(max-width:350px){section{padding-inline:11px}.select select,.switch button{font-size:13px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><img width="37" height="37" src="brand.svg" alt="">Qaes<span>Downloader</span></div>
+  <b>0 anuncios · Todo gratis</b>
+</header>
+<main>
+  <section>
+    <img class="social" src="social.svg" alt="">
+    <h1>Descarga <span id="kind">videos</span></h1>
+    <p>Pega el enlace de una publicación pública.</p>
+    <div class="input">
+      <input id="url" aria-label="Enlace de la publicación" type="url" placeholder="Pega un enlace" maxlength="4096" autocapitalize="off" spellcheck="false" autocomplete="off">
+      <button id="paste">Pegar</button>
+    </div>
+    <div class="options">
+      <div role="group" aria-label="Formato" class="switch">
+        <button id="mp4" aria-pressed="true">MP4</button>
+        <button id="mp3" aria-pressed="false">MP3</button>
+      </div>
+      <div class="select"><select id="quality" aria-label="Calidad"></select></div>
+    </div>
+    <button id="submit">Descargar MP4</button>
+    <progress id="progress" max="100" hidden></progress>
+    <p role="status" aria-live="polite" id="status" hidden></p>
+    <button id="cancel" hidden>Cancelar</button>
+    <button id="open" hidden>Abrir archivo</button>
+  </section>
+  <aside>
+    <p>Usa contenido que tengas permiso de guardar. La calidad depende del original y de la red social.</p>
+  </aside>
+  <footer><span>Hecho por <img alt="QAES" src="qaes.png"></span><button id="licenses">Licencias</button></footer>
+</main>
+<script>
+'use strict'
+const $ = id => document.getElementById(id)
+let format
+const saved={mp4:1080,mp3:192}
+function select(kind) {
+  format=kind
+  const audio=kind==='mp3'
+  $('kind').textContent=audio?'audio':'videos'
+  $('submit').textContent='Descargar '+kind.toUpperCase()
+  $('mp3').setAttribute('aria-pressed',String(audio))
+  $('mp4').setAttribute('aria-pressed',String(!audio))
+  const list=audio?[128,192,256,320]:[240,360,480,720,1080]
+  $('quality').innerHTML=''
+  for(const num of list) $('quality').add(new Option(num+(audio?' kbps':'p'),num))
+  $('quality').value=saved[kind]
+}
+function update(state,message,n) {
+  const busy=state==='busy'
+  for(const key of ['url','paste','mp3','mp4','quality','submit']) $(key).disabled=busy
+  $('progress').hidden=!busy
+  if(n>1 && n<85) $('progress').value=n
+  else $('progress').removeAttribute('value')
+  $('status').hidden=!message
+  $('status').textContent=message
+  $('open').hidden=state!=='done'
+  $('cancel').hidden=!busy
+  if(!busy) $('cancel').disabled=false
+  if(state==='done') $('url').value=''
+  $('submit').textContent=busy?'Procesando…':'Descargar '+format.toUpperCase()
+}
+function paste(value){$('url').value=value; update('idle','',0)}
+$('url').oninput=()=>update('idle','',0)
+$('mp3').onclick=()=>select('mp3')
+$('mp4').onclick=()=>select('mp4')
+$('quality').onchange=()=>saved[format]=Number($('quality').value)
+$('paste').onclick=()=>qaes.paste()
+$('licenses').onclick=()=>qaes.licenses()
+$('open').onclick=()=>qaes.open()
+$('cancel').onclick=()=>{$('cancel').disabled=true;qaes.cancel()}
+$('submit').onclick=()=>{
+  let value=$('url').value.trim()
+  if(!value){$('url').focus();return update('error','Primero pega un enlace.',0)}
+  if(!value.includes('://')) value='https://'+value
+  $('url').blur()
+  update('busy','Preparando la descarga…',0)
+  qaes.download(value,format,Number($('quality').value))
+}
+select('mp4')
+</script>
+</body>
+</html>

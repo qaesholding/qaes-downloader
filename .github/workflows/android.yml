@@ -1,0 +1,60 @@
+name: Android
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Android ARM64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Compile and check unsigned Android 10+ package
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          python android/build.py
+          apk=android/build/arm64-v8a/QaesDownloader-Android.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk"
+          if "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"; then exit 1; fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: QaesDownloader-Android
+          path: android/build/arm64-v8a/QaesDownloader-Android.apk
+          if-no-files-found: error
+          compression-level: 0
+
+  test:
+    name: Verify UI, MP4, MP3 and MediaStore in emulator
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build separate emulator-only APK
+        run: |
+          sudo chmod 666 /dev/kvm
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          python android/build.py --emulator
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: bash android/check.sh
