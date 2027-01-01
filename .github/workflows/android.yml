@@ -57,7 +57,14 @@ jobs:
           sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
           image="system-images;android-34;google_apis;x86_64"
           "$sdk/sdkmanager" "emulator" "platform-tools" "$image"
-          echo no | "$sdk/avdmanager" create avd --name qaes --package "$image" --force
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$sdk/avdmanager" create avd --name qaes --package "$image" --device pixel_5 \
+            --path "$ANDROID_AVD_HOME/qaes.avd" --force
+          test -f "$ANDROID_AVD_HOME/qaes.avd/config.ini"
+          printf 'avd.ini.encoding=UTF-8\npath=%s/qaes.avd\ntarget=android-34\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/qaes.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
       - name: Check UI and verify the saved Gallery and Music media
         timeout-minutes: 7
         run: |
